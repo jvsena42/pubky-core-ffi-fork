@@ -5,8 +5,8 @@ import Foundation
 // Depending on the consumer's build setup, the low-level FFI code
 // might be in a separate module, or it might be compiled inline into
 // this module. This is a bit of light hackery to work with both.
-#if canImport(pubkymobileFFI)
-import pubkymobileFFI
+#if canImport(pubkycoreFFI)
+import pubkycoreFFI
 #endif
 
 fileprivate extension RustBuffer {
@@ -19,13 +19,13 @@ fileprivate extension RustBuffer {
     }
 
     static func from(_ ptr: UnsafeBufferPointer<UInt8>) -> RustBuffer {
-        try! rustCall { ffi_pubkymobile_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
+        try! rustCall { ffi_pubkycore_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
     }
 
     // Frees the buffer in place.
     // The buffer must not be used after this is called.
     func deallocate() {
-        try! rustCall { ffi_pubkymobile_rustbuffer_free(self, $0) }
+        try! rustCall { ffi_pubkycore_rustbuffer_free(self, $0) }
     }
 }
 
@@ -372,7 +372,7 @@ public class EventNotifier: EventNotifierProtocol {
     }
 
     deinit {
-        try! rustCall { uniffi_pubkymobile_fn_free_eventnotifier(pointer, $0) }
+        try! rustCall { uniffi_pubkycore_fn_free_eventnotifier(pointer, $0) }
     }
 
     
@@ -545,7 +545,7 @@ fileprivate struct FfiConverterCallbackInterfaceEventListener {
     private static let initCallbackOnce: () = {
         // Swift ensures this initializer code will once run once, even when accessed by multiple threads.
         try! rustCall { (err: UnsafeMutablePointer<RustCallStatus>) in
-            uniffi_pubkymobile_fn_init_callback_eventlistener(foreignCallbackCallbackInterfaceEventListener, err)
+            uniffi_pubkycore_fn_init_callback_eventlistener(foreignCallbackCallbackInterfaceEventListener, err)
         }
     }()
 
@@ -615,7 +615,7 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 public func auth(url: String, secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_auth(
+    uniffi_pubkycore_fn_func_auth(
         FfiConverterString.lower(url),
         FfiConverterString.lower(secretKey),$0)
 }
@@ -625,7 +625,7 @@ public func auth(url: String, secretKey: String)  -> [String] {
 public func createRecoveryFile(secretKey: String, passphrase: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_create_recovery_file(
+    uniffi_pubkycore_fn_func_create_recovery_file(
         FfiConverterString.lower(secretKey),
         FfiConverterString.lower(passphrase),$0)
 }
@@ -635,7 +635,7 @@ public func createRecoveryFile(secretKey: String, passphrase: String)  -> [Strin
 public func decryptRecoveryFile(recoveryFile: String, passphrase: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_decrypt_recovery_file(
+    uniffi_pubkycore_fn_func_decrypt_recovery_file(
         FfiConverterString.lower(recoveryFile),
         FfiConverterString.lower(passphrase),$0)
 }
@@ -645,7 +645,7 @@ public func decryptRecoveryFile(recoveryFile: String, passphrase: String)  -> [S
 public func deleteFile(url: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_delete_file(
+    uniffi_pubkycore_fn_func_delete_file(
         FfiConverterString.lower(url),$0)
 }
     )
@@ -654,7 +654,7 @@ public func deleteFile(url: String)  -> [String] {
 public func generateSecretKey()  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_generate_secret_key($0)
+    uniffi_pubkycore_fn_func_generate_secret_key($0)
 }
     )
 }
@@ -662,7 +662,7 @@ public func generateSecretKey()  -> [String] {
 public func get(url: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_get(
+    uniffi_pubkycore_fn_func_get(
         FfiConverterString.lower(url),$0)
 }
     )
@@ -671,7 +671,7 @@ public func get(url: String)  -> [String] {
 public func getPublicKeyFromSecretKey(secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_get_public_key_from_secret_key(
+    uniffi_pubkycore_fn_func_get_public_key_from_secret_key(
         FfiConverterString.lower(secretKey),$0)
 }
     )
@@ -680,7 +680,7 @@ public func getPublicKeyFromSecretKey(secretKey: String)  -> [String] {
 public func list(url: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_list(
+    uniffi_pubkycore_fn_func_list(
         FfiConverterString.lower(url),$0)
 }
     )
@@ -689,7 +689,7 @@ public func list(url: String)  -> [String] {
 public func parseAuthUrl(url: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_parse_auth_url(
+    uniffi_pubkycore_fn_func_parse_auth_url(
         FfiConverterString.lower(url),$0)
 }
     )
@@ -698,7 +698,7 @@ public func parseAuthUrl(url: String)  -> [String] {
 public func publish(recordName: String, recordContent: String, secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_publish(
+    uniffi_pubkycore_fn_func_publish(
         FfiConverterString.lower(recordName),
         FfiConverterString.lower(recordContent),
         FfiConverterString.lower(secretKey),$0)
@@ -709,7 +709,7 @@ public func publish(recordName: String, recordContent: String, secretKey: String
 public func publishHttps(recordName: String, target: String, secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_publish_https(
+    uniffi_pubkycore_fn_func_publish_https(
         FfiConverterString.lower(recordName),
         FfiConverterString.lower(target),
         FfiConverterString.lower(secretKey),$0)
@@ -720,7 +720,7 @@ public func publishHttps(recordName: String, target: String, secretKey: String) 
 public func put(url: String, content: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_put(
+    uniffi_pubkycore_fn_func_put(
         FfiConverterString.lower(url),
         FfiConverterString.lower(content),$0)
 }
@@ -729,7 +729,7 @@ public func put(url: String, content: String)  -> [String] {
 
 public func removeEventListener()  {
     try! rustCall() {
-    uniffi_pubkymobile_fn_func_remove_event_listener($0)
+    uniffi_pubkycore_fn_func_remove_event_listener($0)
 }
 }
 
@@ -738,7 +738,7 @@ public func removeEventListener()  {
 public func resolve(publicKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_resolve(
+    uniffi_pubkycore_fn_func_resolve(
         FfiConverterString.lower(publicKey),$0)
 }
     )
@@ -747,7 +747,7 @@ public func resolve(publicKey: String)  -> [String] {
 public func resolveHttps(publicKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_resolve_https(
+    uniffi_pubkycore_fn_func_resolve_https(
         FfiConverterString.lower(publicKey),$0)
 }
     )
@@ -756,7 +756,7 @@ public func resolveHttps(publicKey: String)  -> [String] {
 public func session(pubky: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_session(
+    uniffi_pubkycore_fn_func_session(
         FfiConverterString.lower(pubky),$0)
 }
     )
@@ -764,7 +764,7 @@ public func session(pubky: String)  -> [String] {
 
 public func setEventListener(listener: EventListener)  {
     try! rustCall() {
-    uniffi_pubkymobile_fn_func_set_event_listener(
+    uniffi_pubkycore_fn_func_set_event_listener(
         FfiConverterCallbackInterfaceEventListener.lower(listener),$0)
 }
 }
@@ -774,7 +774,7 @@ public func setEventListener(listener: EventListener)  {
 public func signIn(secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_sign_in(
+    uniffi_pubkycore_fn_func_sign_in(
         FfiConverterString.lower(secretKey),$0)
 }
     )
@@ -783,7 +783,7 @@ public func signIn(secretKey: String)  -> [String] {
 public func signOut(secretKey: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_sign_out(
+    uniffi_pubkycore_fn_func_sign_out(
         FfiConverterString.lower(secretKey),$0)
 }
     )
@@ -792,7 +792,7 @@ public func signOut(secretKey: String)  -> [String] {
 public func signUp(secretKey: String, homeserver: String)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_sign_up(
+    uniffi_pubkycore_fn_func_sign_up(
         FfiConverterString.lower(secretKey),
         FfiConverterString.lower(homeserver),$0)
 }
@@ -802,7 +802,7 @@ public func signUp(secretKey: String, homeserver: String)  -> [String] {
 public func switchNetwork(useTestnet: Bool)  -> [String] {
     return try!  FfiConverterSequenceString.lift(
         try! rustCall() {
-    uniffi_pubkymobile_fn_func_switch_network(
+    uniffi_pubkycore_fn_func_switch_network(
         FfiConverterBool.lower(useTestnet),$0)
 }
     )
@@ -819,74 +819,74 @@ private var initializationResult: InitializationResult {
     // Get the bindings contract version from our ComponentInterface
     let bindings_contract_version = 24
     // Get the scaffolding contract version by calling the into the dylib
-    let scaffolding_contract_version = ffi_pubkymobile_uniffi_contract_version()
+    let scaffolding_contract_version = ffi_pubkycore_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_auth() != 61378) {
+    if (uniffi_pubkycore_checksum_func_auth() != 51826) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_create_recovery_file() != 55903) {
+    if (uniffi_pubkycore_checksum_func_create_recovery_file() != 48846) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_decrypt_recovery_file() != 59688) {
+    if (uniffi_pubkycore_checksum_func_decrypt_recovery_file() != 26407) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_delete_file() != 57905) {
+    if (uniffi_pubkycore_checksum_func_delete_file() != 9063) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_generate_secret_key() != 63116) {
+    if (uniffi_pubkycore_checksum_func_generate_secret_key() != 12800) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_get() != 21596) {
+    if (uniffi_pubkycore_checksum_func_get() != 6591) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_get_public_key_from_secret_key() != 23603) {
+    if (uniffi_pubkycore_checksum_func_get_public_key_from_secret_key() != 40316) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_list() != 8522) {
+    if (uniffi_pubkycore_checksum_func_list() != 43198) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_parse_auth_url() != 29088) {
+    if (uniffi_pubkycore_checksum_func_parse_auth_url() != 27379) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_publish() != 20156) {
+    if (uniffi_pubkycore_checksum_func_publish() != 48989) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_publish_https() != 14705) {
+    if (uniffi_pubkycore_checksum_func_publish_https() != 5614) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_put() != 51107) {
+    if (uniffi_pubkycore_checksum_func_put() != 48150) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_remove_event_listener() != 6794) {
+    if (uniffi_pubkycore_checksum_func_remove_event_listener() != 23534) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_resolve() != 18303) {
+    if (uniffi_pubkycore_checksum_func_resolve() != 34317) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_resolve_https() != 34593) {
+    if (uniffi_pubkycore_checksum_func_resolve_https() != 17266) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_session() != 65177) {
+    if (uniffi_pubkycore_checksum_func_session() != 59795) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_set_event_listener() != 19468) {
+    if (uniffi_pubkycore_checksum_func_set_event_listener() != 60071) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_sign_in() != 21006) {
+    if (uniffi_pubkycore_checksum_func_sign_in() != 21584) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_sign_out() != 59116) {
+    if (uniffi_pubkycore_checksum_func_sign_out() != 34903) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_sign_up() != 58756) {
+    if (uniffi_pubkycore_checksum_func_sign_up() != 37999) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_func_switch_network() != 14054) {
+    if (uniffi_pubkycore_checksum_func_switch_network() != 64215) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pubkymobile_checksum_method_eventlistener_on_event_occurred() != 39865) {
+    if (uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred() != 11531) {
         return InitializationResult.apiChecksumMismatch
     }
 

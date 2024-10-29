@@ -3,7 +3,7 @@
 
 @file:Suppress("NAME_SHADOWING")
 
-package uniffi.pubkymobile;
+package uniffi.pubkycore;
 
 // Common helper code.
 //
@@ -49,7 +49,7 @@ open class RustBuffer : Structure() {
 
     companion object {
         internal fun alloc(size: Int = 0) = rustCall() { status ->
-            _UniFFILib.INSTANCE.ffi_pubkymobile_rustbuffer_alloc(size, status)
+            _UniFFILib.INSTANCE.ffi_pubkycore_rustbuffer_alloc(size, status)
         }.also {
             if(it.data == null) {
                throw RuntimeException("RustBuffer.alloc() returned null data pointer (size=${size})")
@@ -65,7 +65,7 @@ open class RustBuffer : Structure() {
         }
 
         internal fun free(buf: RustBuffer.ByValue) = rustCall() { status ->
-            _UniFFILib.INSTANCE.ffi_pubkymobile_rustbuffer_free(buf, status)
+            _UniFFILib.INSTANCE.ffi_pubkycore_rustbuffer_free(buf, status)
         }
     }
 
@@ -362,7 +362,7 @@ private fun findLibraryName(componentName: String): String {
     if (libOverride != null) {
         return libOverride
     }
-    return "pubkymobile"
+    return "pubkycore"
 }
 
 private inline fun <reified Lib : Library> loadIndirect(
@@ -377,7 +377,7 @@ private inline fun <reified Lib : Library> loadIndirect(
 internal interface _UniFFILib : Library {
     companion object {
         internal val INSTANCE: _UniFFILib by lazy {
-            loadIndirect<_UniFFILib>(componentName = "pubkymobile")
+            loadIndirect<_UniFFILib>(componentName = "pubkycore")
             .also { lib: _UniFFILib ->
                 uniffiCheckContractApiVersion(lib)
                 uniffiCheckApiChecksums(lib)
@@ -386,211 +386,211 @@ internal interface _UniFFILib : Library {
         }
     }
 
-    fun uniffi_pubkymobile_fn_free_eventnotifier(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_free_eventnotifier(`ptr`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun uniffi_pubkymobile_fn_init_callback_eventlistener(`callbackStub`: ForeignCallback,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_init_callback_eventlistener(`callbackStub`: ForeignCallback,_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun uniffi_pubkymobile_fn_func_auth(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_auth(`url`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_create_recovery_file(`secretKey`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_create_recovery_file(`secretKey`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_decrypt_recovery_file(`recoveryFile`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_decrypt_recovery_file(`recoveryFile`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_delete_file(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_delete_file(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_generate_secret_key(_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_generate_secret_key(_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_get(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_get(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_get_public_key_from_secret_key(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_get_public_key_from_secret_key(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_list(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_list(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_parse_auth_url(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_parse_auth_url(`url`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_publish(`recordName`: RustBuffer.ByValue,`recordContent`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_publish(`recordName`: RustBuffer.ByValue,`recordContent`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_publish_https(`recordName`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_publish_https(`recordName`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_put(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_put(`url`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_remove_event_listener(_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_remove_event_listener(_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun uniffi_pubkymobile_fn_func_resolve(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_resolve(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_resolve_https(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_resolve_https(`publicKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_session(`pubky`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_session(`pubky`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_set_event_listener(`listener`: Long,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_set_event_listener(`listener`: Long,_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun uniffi_pubkymobile_fn_func_sign_in(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_sign_in(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_sign_out(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_sign_out(`secretKey`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_sign_up(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_sign_up(`secretKey`: RustBuffer.ByValue,`homeserver`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_pubkymobile_fn_func_switch_network(`useTestnet`: Byte,_uniffi_out_err: RustCallStatus, 
+    fun uniffi_pubkycore_fn_func_switch_network(`useTestnet`: Byte,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun ffi_pubkymobile_rustbuffer_alloc(`size`: Int,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rustbuffer_alloc(`size`: Int,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun ffi_pubkymobile_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun ffi_pubkymobile_rustbuffer_free(`buf`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rustbuffer_free(`buf`: RustBuffer.ByValue,_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun ffi_pubkymobile_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Int,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Int,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun ffi_pubkymobile_rust_future_continuation_callback_set(`callback`: UniFffiRustFutureContinuationCallbackType,
+    fun ffi_pubkycore_rust_future_continuation_callback_set(`callback`: UniFffiRustFutureContinuationCallbackType,
     ): Unit
-    fun ffi_pubkymobile_rust_future_poll_u8(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_u8(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_u8(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_u8(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_u8(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_u8(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_u8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_u8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Byte
-    fun ffi_pubkymobile_rust_future_poll_i8(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_i8(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_i8(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_i8(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_i8(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_i8(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_i8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_i8(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Byte
-    fun ffi_pubkymobile_rust_future_poll_u16(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_u16(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_u16(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_u16(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_u16(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_u16(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_u16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_u16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Short
-    fun ffi_pubkymobile_rust_future_poll_i16(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_i16(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_i16(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_i16(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_i16(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_i16(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_i16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_i16(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Short
-    fun ffi_pubkymobile_rust_future_poll_u32(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_u32(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_u32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_u32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_u32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_u32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_u32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_u32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Int
-    fun ffi_pubkymobile_rust_future_poll_i32(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_i32(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_i32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_i32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_i32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_i32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_i32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_i32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Int
-    fun ffi_pubkymobile_rust_future_poll_u64(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_u64(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_u64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_u64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_u64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_u64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_u64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_u64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Long
-    fun ffi_pubkymobile_rust_future_poll_i64(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_i64(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_i64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_i64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_i64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_i64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_i64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_i64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Long
-    fun ffi_pubkymobile_rust_future_poll_f32(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_f32(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_f32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_f32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_f32(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_f32(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_f32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_f32(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Float
-    fun ffi_pubkymobile_rust_future_poll_f64(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_f64(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_f64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_f64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_f64(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_f64(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_f64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_f64(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Double
-    fun ffi_pubkymobile_rust_future_poll_pointer(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_pointer(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_pointer(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_pointer(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_pointer(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_pointer(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_pointer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_pointer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Pointer
-    fun ffi_pubkymobile_rust_future_poll_rust_buffer(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_rust_buffer(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_rust_buffer(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_rust_buffer(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_rust_buffer(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_rust_buffer(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_rust_buffer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_rust_buffer(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): RustBuffer.ByValue
-    fun ffi_pubkymobile_rust_future_poll_void(`handle`: Pointer,`uniffiCallback`: USize,
+    fun ffi_pubkycore_rust_future_poll_void(`handle`: Pointer,`uniffiCallback`: USize,
     ): Unit
-    fun ffi_pubkymobile_rust_future_cancel_void(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_cancel_void(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_free_void(`handle`: Pointer,
+    fun ffi_pubkycore_rust_future_free_void(`handle`: Pointer,
     ): Unit
-    fun ffi_pubkymobile_rust_future_complete_void(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
+    fun ffi_pubkycore_rust_future_complete_void(`handle`: Pointer,_uniffi_out_err: RustCallStatus, 
     ): Unit
-    fun uniffi_pubkymobile_checksum_func_auth(
+    fun uniffi_pubkycore_checksum_func_auth(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_create_recovery_file(
+    fun uniffi_pubkycore_checksum_func_create_recovery_file(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_decrypt_recovery_file(
+    fun uniffi_pubkycore_checksum_func_decrypt_recovery_file(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_delete_file(
+    fun uniffi_pubkycore_checksum_func_delete_file(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_generate_secret_key(
+    fun uniffi_pubkycore_checksum_func_generate_secret_key(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_get(
+    fun uniffi_pubkycore_checksum_func_get(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_get_public_key_from_secret_key(
+    fun uniffi_pubkycore_checksum_func_get_public_key_from_secret_key(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_list(
+    fun uniffi_pubkycore_checksum_func_list(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_parse_auth_url(
+    fun uniffi_pubkycore_checksum_func_parse_auth_url(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_publish(
+    fun uniffi_pubkycore_checksum_func_publish(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_publish_https(
+    fun uniffi_pubkycore_checksum_func_publish_https(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_put(
+    fun uniffi_pubkycore_checksum_func_put(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_remove_event_listener(
+    fun uniffi_pubkycore_checksum_func_remove_event_listener(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_resolve(
+    fun uniffi_pubkycore_checksum_func_resolve(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_resolve_https(
+    fun uniffi_pubkycore_checksum_func_resolve_https(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_session(
+    fun uniffi_pubkycore_checksum_func_session(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_set_event_listener(
+    fun uniffi_pubkycore_checksum_func_set_event_listener(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_sign_in(
+    fun uniffi_pubkycore_checksum_func_sign_in(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_sign_out(
+    fun uniffi_pubkycore_checksum_func_sign_out(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_sign_up(
+    fun uniffi_pubkycore_checksum_func_sign_up(
     ): Short
-    fun uniffi_pubkymobile_checksum_func_switch_network(
+    fun uniffi_pubkycore_checksum_func_switch_network(
     ): Short
-    fun uniffi_pubkymobile_checksum_method_eventlistener_on_event_occurred(
+    fun uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred(
     ): Short
-    fun ffi_pubkymobile_uniffi_contract_version(
+    fun ffi_pubkycore_uniffi_contract_version(
     ): Int
     
 }
@@ -599,7 +599,7 @@ private fun uniffiCheckContractApiVersion(lib: _UniFFILib) {
     // Get the bindings contract version from our ComponentInterface
     val bindings_contract_version = 24
     // Get the scaffolding contract version by calling the into the dylib
-    val scaffolding_contract_version = lib.ffi_pubkymobile_uniffi_contract_version()
+    val scaffolding_contract_version = lib.ffi_pubkycore_uniffi_contract_version()
     if (bindings_contract_version != scaffolding_contract_version) {
         throw RuntimeException("UniFFI contract version mismatch: try cleaning and rebuilding your project")
     }
@@ -607,70 +607,70 @@ private fun uniffiCheckContractApiVersion(lib: _UniFFILib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: _UniFFILib) {
-    if (lib.uniffi_pubkymobile_checksum_func_auth() != 61378.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_auth() != 51826.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_create_recovery_file() != 55903.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_create_recovery_file() != 48846.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_decrypt_recovery_file() != 59688.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_decrypt_recovery_file() != 26407.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_delete_file() != 57905.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_delete_file() != 9063.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_generate_secret_key() != 63116.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_generate_secret_key() != 12800.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_get() != 21596.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get() != 6591.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_get_public_key_from_secret_key() != 23603.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_get_public_key_from_secret_key() != 40316.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_list() != 8522.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_list() != 43198.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_parse_auth_url() != 29088.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_parse_auth_url() != 27379.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_publish() != 20156.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_publish() != 48989.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_publish_https() != 14705.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_publish_https() != 5614.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_put() != 51107.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_put() != 48150.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_remove_event_listener() != 6794.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_remove_event_listener() != 23534.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_resolve() != 18303.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_resolve() != 34317.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_resolve_https() != 34593.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_resolve_https() != 17266.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_session() != 65177.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_session() != 59795.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_set_event_listener() != 19468.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_set_event_listener() != 60071.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_sign_in() != 21006.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_in() != 21584.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_sign_out() != 59116.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_out() != 34903.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_sign_up() != 58756.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_sign_up() != 37999.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_func_switch_network() != 14054.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_func_switch_network() != 64215.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pubkymobile_checksum_method_eventlistener_on_event_occurred() != 39865.toShort()) {
+    if (lib.uniffi_pubkycore_checksum_method_eventlistener_on_event_occurred() != 11531.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -936,7 +936,7 @@ class EventNotifier(
      */
     override protected fun freeRustArcPtr() {
         rustCall() { status ->
-            _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_free_eventnotifier(this.pointer, status)
+            _UniFFILib.INSTANCE.uniffi_pubkycore_fn_free_eventnotifier(this.pointer, status)
         }
     }
 
@@ -1127,7 +1127,7 @@ public object FfiConverterTypeEventListener: FfiConverterCallbackInterface<Event
 ) {
     override fun register(lib: _UniFFILib) {
         rustCall() { status ->
-            lib.uniffi_pubkymobile_fn_init_callback_eventlistener(this.foreignCallback, status)
+            lib.uniffi_pubkycore_fn_init_callback_eventlistener(this.foreignCallback, status)
         }
     }
 }
@@ -1160,7 +1160,7 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<String>> {
 fun `auth`(`url`: String, `secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_auth(FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_auth(FfiConverterString.lower(`url`),FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1168,7 +1168,7 @@ fun `auth`(`url`: String, `secretKey`: String): List<String> {
 fun `createRecoveryFile`(`secretKey`: String, `passphrase`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_create_recovery_file(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`passphrase`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_create_recovery_file(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`passphrase`),_status)
 })
 }
 
@@ -1176,7 +1176,7 @@ fun `createRecoveryFile`(`secretKey`: String, `passphrase`: String): List<String
 fun `decryptRecoveryFile`(`recoveryFile`: String, `passphrase`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_decrypt_recovery_file(FfiConverterString.lower(`recoveryFile`),FfiConverterString.lower(`passphrase`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_decrypt_recovery_file(FfiConverterString.lower(`recoveryFile`),FfiConverterString.lower(`passphrase`),_status)
 })
 }
 
@@ -1184,7 +1184,7 @@ fun `decryptRecoveryFile`(`recoveryFile`: String, `passphrase`: String): List<St
 fun `deleteFile`(`url`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_delete_file(FfiConverterString.lower(`url`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_delete_file(FfiConverterString.lower(`url`),_status)
 })
 }
 
@@ -1192,7 +1192,7 @@ fun `deleteFile`(`url`: String): List<String> {
 fun `generateSecretKey`(): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_generate_secret_key(_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_generate_secret_key(_status)
 })
 }
 
@@ -1200,7 +1200,7 @@ fun `generateSecretKey`(): List<String> {
 fun `get`(`url`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_get(FfiConverterString.lower(`url`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get(FfiConverterString.lower(`url`),_status)
 })
 }
 
@@ -1208,7 +1208,7 @@ fun `get`(`url`: String): List<String> {
 fun `getPublicKeyFromSecretKey`(`secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_get_public_key_from_secret_key(FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_get_public_key_from_secret_key(FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1216,7 +1216,7 @@ fun `getPublicKeyFromSecretKey`(`secretKey`: String): List<String> {
 fun `list`(`url`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_list(FfiConverterString.lower(`url`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_list(FfiConverterString.lower(`url`),_status)
 })
 }
 
@@ -1224,7 +1224,7 @@ fun `list`(`url`: String): List<String> {
 fun `parseAuthUrl`(`url`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_parse_auth_url(FfiConverterString.lower(`url`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_parse_auth_url(FfiConverterString.lower(`url`),_status)
 })
 }
 
@@ -1232,7 +1232,7 @@ fun `parseAuthUrl`(`url`: String): List<String> {
 fun `publish`(`recordName`: String, `recordContent`: String, `secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_publish(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`recordContent`),FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_publish(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`recordContent`),FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1240,7 +1240,7 @@ fun `publish`(`recordName`: String, `recordContent`: String, `secretKey`: String
 fun `publishHttps`(`recordName`: String, `target`: String, `secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_publish_https(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`target`),FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_publish_https(FfiConverterString.lower(`recordName`),FfiConverterString.lower(`target`),FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1248,7 +1248,7 @@ fun `publishHttps`(`recordName`: String, `target`: String, `secretKey`: String):
 fun `put`(`url`: String, `content`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_put(FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_put(FfiConverterString.lower(`url`),FfiConverterString.lower(`content`),_status)
 })
 }
 
@@ -1256,7 +1256,7 @@ fun `put`(`url`: String, `content`: String): List<String> {
 fun `removeEventListener`() =
     
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_remove_event_listener(_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_remove_event_listener(_status)
 }
 
 
@@ -1264,7 +1264,7 @@ fun `removeEventListener`() =
 fun `resolve`(`publicKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_resolve(FfiConverterString.lower(`publicKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_resolve(FfiConverterString.lower(`publicKey`),_status)
 })
 }
 
@@ -1272,7 +1272,7 @@ fun `resolve`(`publicKey`: String): List<String> {
 fun `resolveHttps`(`publicKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_resolve_https(FfiConverterString.lower(`publicKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_resolve_https(FfiConverterString.lower(`publicKey`),_status)
 })
 }
 
@@ -1280,7 +1280,7 @@ fun `resolveHttps`(`publicKey`: String): List<String> {
 fun `session`(`pubky`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_session(FfiConverterString.lower(`pubky`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_session(FfiConverterString.lower(`pubky`),_status)
 })
 }
 
@@ -1288,7 +1288,7 @@ fun `session`(`pubky`: String): List<String> {
 fun `setEventListener`(`listener`: EventListener) =
     
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_set_event_listener(FfiConverterTypeEventListener.lower(`listener`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_set_event_listener(FfiConverterTypeEventListener.lower(`listener`),_status)
 }
 
 
@@ -1296,7 +1296,7 @@ fun `setEventListener`(`listener`: EventListener) =
 fun `signIn`(`secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_sign_in(FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_in(FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1304,7 +1304,7 @@ fun `signIn`(`secretKey`: String): List<String> {
 fun `signOut`(`secretKey`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_sign_out(FfiConverterString.lower(`secretKey`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_out(FfiConverterString.lower(`secretKey`),_status)
 })
 }
 
@@ -1312,7 +1312,7 @@ fun `signOut`(`secretKey`: String): List<String> {
 fun `signUp`(`secretKey`: String, `homeserver`: String): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_sign_up(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_sign_up(FfiConverterString.lower(`secretKey`),FfiConverterString.lower(`homeserver`),_status)
 })
 }
 
@@ -1320,7 +1320,7 @@ fun `signUp`(`secretKey`: String, `homeserver`: String): List<String> {
 fun `switchNetwork`(`useTestnet`: Boolean): List<String> {
     return FfiConverterSequenceString.lift(
     rustCall() { _status ->
-    _UniFFILib.INSTANCE.uniffi_pubkymobile_fn_func_switch_network(FfiConverterBoolean.lower(`useTestnet`),_status)
+    _UniFFILib.INSTANCE.uniffi_pubkycore_fn_func_switch_network(FfiConverterBoolean.lower(`useTestnet`),_status)
 })
 }
 

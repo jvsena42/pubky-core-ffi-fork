@@ -68,7 +68,7 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 # rustls-platform-verifier `GLOBAL` static is the same instance across the dep graph.
 # Still required until pkarr's relay client stops using the platform verifier (pkarr #262) —
 # `cargo tree -i rustls-platform-verifier --target aarch64-linux-android` still shows reqwest 0.13
-# pulling it in through pkarr 8, so this is not dead weight.
+# pulling it in through pkarr 9, so this is not dead weight.
 #
 # The consuming app must also ship the crate's *Kotlin* half
 # (`org.rustls.platformverifier.CertificateVerifier`, in the AAR the `rustls-platform-verifier-android`

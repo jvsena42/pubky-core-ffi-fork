@@ -124,6 +124,10 @@ fi
 
 mv "$GENERATED_KOTLIN" "$BASE_DIR/pubkycore.kt"
 
+# Throw for a closed object when it is lowered, as bindings before UniFFI 0.29
+# did, instead of handing Rust a freed pointer.
+python3 ./scripts/patch_kotlin_object_lower.py "$BASE_DIR/pubkycore.kt"
+
 # The four libraries and the binding were just produced from one source, so this can only fail
 # on a build-tool mistake here — it exists for the committed tree, where a merge can resolve a
 # library to another branch's build, and runs here so every path that writes a row checks it.

@@ -1,7 +1,7 @@
 use crate::body_limit::{self, BodyError};
 use crate::{
-    full_error_chain, get_pubky_client, PubkyCoreError, StorageListOptions, StorageListPage,
-    StorageResourceStats, TOKIO_RUNTIME,
+    get_pubky_client, PubkyCoreError, StorageListOptions, StorageListPage, StorageResourceStats,
+    TOKIO_RUNTIME,
 };
 use pubky::{PubkyResource, PubkySession, ResourcePath, ResourceStats};
 use std::time::UNIX_EPOCH;
@@ -33,9 +33,7 @@ async fn read_body(response: reqwest::Response) -> Result<Vec<u8>, PubkyCoreErro
             BodyError::TooLarge { .. } => PubkyCoreError::Validation {
                 details: error.to_string(),
             },
-            BodyError::Transport(error) => PubkyCoreError::Transport {
-                details: full_error_chain(&error),
-            },
+            BodyError::Transport(error) => error.into(),
         })
 }
 

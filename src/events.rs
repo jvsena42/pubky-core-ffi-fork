@@ -18,7 +18,7 @@ static EVENT_STREAM_TASKS: Lazy<Mutex<HashMap<String, JoinHandle<()>>>> =
 #[uniffi::export(callback_interface)]
 pub trait PubkyEventStreamListener: Send + Sync {
     fn on_event(&self, event: PubkyStorageEvent);
-    fn on_error(&self, message: String);
+    fn on_error(&self, error: PubkyCoreError);
     fn on_complete(&self);
 }
 
@@ -100,7 +100,7 @@ pub fn start_event_stream(
                         .content_hash()
                         .map(|hash| hash.to_hex().to_string()),
                 })
-                .map_err(|error| error.to_string())
+                .map_err(PubkyCoreError::from)
         });
         let listener: Arc<dyn PubkyEventStreamListener> = listener.into();
         let id = format!(
@@ -122,7 +122,7 @@ pub fn start_event_stream(
     })
 }
 
-/// Drops the task's map entry however the task ends. With uniffi 0.25 a foreign listener that
+/// Drops the task's map entry however the task ends. A foreign listener that
 /// throws *panics* the Rust side, and tokio swallows a panic in a spawned task — so without this
 /// the finished `JoinHandle` stayed in the map and the host believed the stream was still live.
 struct Registered(String);
@@ -138,7 +138,7 @@ impl Drop for Registered {
 /// entry under `id`.
 pub(crate) async fn pump<S>(mut stream: S, listener: Arc<dyn PubkyEventStreamListener>, id: String)
 where
-    S: Stream<Item = Result<PubkyStorageEvent, String>> + Unpin,
+    S: Stream<Item = Result<PubkyStorageEvent, PubkyCoreError>> + Unpin,
 {
     let _registered = Registered(id);
     while let Some(result) = stream.next().await {
@@ -151,7 +151,9 @@ where
         };
         if delivery.is_err() {
             let _ = catch_unwind(AssertUnwindSafe(|| {
-                listener.on_error("event listener threw; the stream is stopped".to_string())
+                listener.on_error(PubkyCoreError::State {
+                    details: "event listener threw; the stream is stopped".to_string(),
+                })
             }));
             return;
         }
@@ -197,8 +199,8 @@ mod tests {
             self.events.fetch_add(1, Ordering::SeqCst);
             panic!("Callback interface failure: the host listener threw");
         }
-        fn on_error(&self, message: String) {
-            self.errors.lock().unwrap().push(message);
+        fn on_error(&self, error: PubkyCoreError) {
+            self.errors.lock().unwrap().push(error.to_string());
         }
         fn on_complete(&self) {
             self.completed.fetch_add(1, Ordering::SeqCst);
@@ -259,11 +261,16 @@ mod tests {
             errors: Mutex::new(Vec::new()),
             completed: AtomicUsize::new(0),
         });
-        let stream = futures_util::stream::iter(vec![Err("relay gone".to_string())]);
+        let stream = futures_util::stream::iter(vec![Err(PubkyCoreError::State {
+            details: "relay gone".to_string(),
+        })]);
 
         TOKIO_RUNTIME.block_on(pump(stream, listener.clone(), id.clone()));
 
-        assert_eq!(listener.errors.lock().unwrap().as_slice(), ["relay gone"]);
+        assert_eq!(
+            listener.errors.lock().unwrap().as_slice(),
+            ["Binding state error: relay gone"]
+        );
         assert!(!EVENT_STREAM_TASKS.lock().unwrap().contains_key(&id));
     }
 }

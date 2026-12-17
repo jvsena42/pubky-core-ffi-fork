@@ -78,8 +78,9 @@ coordinating a migration across those apps.
 - **`revoke_own_grant(session_secret)` revokes a grant from its stored secret alone.** It
   signs the revocation proof with the secret's `PoP` key (`DELETE /auth/grant/session`), so it
   works after the last bearer expired and needs no root session; every session minted from the
-  grant dies with it, and the cache forgets it. A grant that is already gone answers with the
-  `Session rejected` marker, which for an unlink means there is nothing left to do. `revoke_grant`
+  grant dies with it, and the cache forgets it. A grant that is already gone answers
+  `Grant revoked` again, or on older homeservers the `Session rejected` marker; for an unlink both
+  mean there is nothing left to do. `revoke_grant`
   (by id, root session) also evicts any cached session minted from that grant.
 - **Grant management requires a root-capability session.** `list_grants`
   returns the account's active grants and `revoke_grant` revokes a grant by

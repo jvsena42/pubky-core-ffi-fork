@@ -102,7 +102,9 @@ build_macos() {
     fi
     echo "Building aarch64-apple-darwin natively..."
     rustup target add aarch64-apple-darwin
-    cargo build --release --target aarch64-apple-darwin
+    # rustc's own stripping leaves a dylib dyld refuses to load ("mis-aligned LINKEDIT string
+    # pool", https://github.com/rust-lang/rust/issues/157750); `strip -x` below does not.
+    cargo rustc --release --lib --target aarch64-apple-darwin -- -C strip=none
     install_artifact \
         "target/aarch64-apple-darwin/release/libpubkycore.dylib" \
         "darwin-aarch64/libpubkycore.dylib" \

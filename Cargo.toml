@@ -8,8 +8,12 @@ edition = "2021"
 crate-type = ["cdylib"]
 name = "pubkycore"
 
+[[example]]
+name = "native-grant-test"
+path = "tests/native/grants.rs"
+
 [dependencies]
-uniffi = { version = "0.25.3", features = [ "cli" ] }
+uniffi = { version = "=0.29.5", features = [ "cli" ] }
 serde_json = "1.0.114"
 hex = "0.4.3"
 sha2 = "0.10.8"
@@ -45,8 +49,9 @@ webpki-roots = "1"
 #
 # 0.16.1 is the first crates.io release that carries pubky-homeserver#649 (extra CA roots for
 # ICANN HTTPS, `add_root_certificates_pem`), which this crate was pinned to by git revision
-# f3648ca until then. A plain version again, so the lockfile resolves like upstream's.
-pubky = "0.16.1"
+# f3648ca until then. A plain version since, so the lockfile resolves like upstream's.
+pubky = "0.20.0"
+pubky-common = "0.20.0"
 bip39 = { version = "2.2.0", features = ["rand"] }
 # Random flow ids. The 0.8 line is what bip39 already pulls in, so this adds no second copy.
 rand = "0.8"

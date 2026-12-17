@@ -60,7 +60,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use once_cell::sync::Lazy;
 use pubky::errors::RequestError;
-use pubky::{Error, PubkySession, StatusCode};
+use pubky::{CredentialRefreshError, Error, PubkySession, StatusCode};
 
 use crate::get_pubky_client;
 
@@ -117,8 +117,27 @@ impl SessionOpError {
             }
             // The full chain, for the same reason `import` walks it: a proxy or TLS refusal on
             // the operation itself shows nothing but "error sending request" at the top.
-            SessionOpError::Op(error) => format!("{verb}: {}", crate::full_error_chain(&error)),
+            SessionOpError::Op(error) => format!("{verb}: {}", error_text(&error)),
         }
+    }
+}
+
+/// [`crate::full_error_chain`], plus what a failed bearer refresh leaves out.
+///
+/// Since pubky 0.20 a grant session refreshes its own bearer inside the request, and reports a
+/// failure there as `CredentialRefresh`, whose text names neither the status nor that the network
+/// was the problem. Consumers classify on both, so they are added in the wording the SDK uses for
+/// the same failure on any other request.
+pub(crate) fn error_text(error: &Error) -> String {
+    let text = crate::full_error_chain(error);
+    match error {
+        Error::CredentialRefresh(CredentialRefreshError::Request {
+            status: Some(status),
+        }) => format!("{text}: Server responded with an error: {status}"),
+        Error::CredentialRefresh(CredentialRefreshError::Request { status: None }) => {
+            format!("{text}: HTTP transport error")
+        }
+        _ => text,
     }
 }
 
@@ -458,6 +477,15 @@ pub(crate) fn is_session_rejected(error: &Error) -> bool {
         Error::Request(RequestError::Server { status, .. }) => {
             *status == StatusCode::UNAUTHORIZED || *status == StatusCode::FORBIDDEN
         }
+        // The same refusal, met while the SDK was refreshing the bearer for this request. A `404`
+        // counts here and not above: on the refresh endpoint it means the grant is gone, where on
+        // a storage path it means the file is.
+        Error::CredentialRefresh(CredentialRefreshError::Request {
+            status: Some(status),
+        }) => matches!(
+            *status,
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::NOT_FOUND
+        ),
         _ => false,
     }
 }
@@ -466,7 +494,7 @@ pub(crate) fn is_session_rejected(error: &Error) -> bool {
 mod tests {
     use super::{is_session_rejected, SessionOpError, SessionStore, SESSION_REJECTED};
     use pubky::errors::{AuthError, RequestError};
-    use pubky::{Error, StatusCode};
+    use pubky::{CredentialRefreshError, Error, StatusCode};
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::Arc;
     use tokio::sync::Notify;
@@ -536,6 +564,48 @@ mod tests {
             .into_message("Failed to put");
 
         assert_eq!(message, "Failed to import session: whatever");
+    }
+
+    fn refresh(status: Option<StatusCode>) -> Error {
+        Error::CredentialRefresh(CredentialRefreshError::Request { status })
+    }
+
+    /// pubky 0.20 refreshes a grant's bearer inside the request, so a revoked or expired grant is
+    /// answered here rather than as the write's own `401`.
+    #[test]
+    fn a_grant_refused_while_refreshing_is_a_rejected_session() {
+        for status in [
+            StatusCode::UNAUTHORIZED,
+            StatusCode::FORBIDDEN,
+            StatusCode::NOT_FOUND,
+        ] {
+            let error = refresh(Some(status));
+            assert!(is_session_rejected(&error), "{status}");
+            let message = SessionOpError::Op(error).into_message("Failed to put");
+            assert!(message.starts_with(SESSION_REJECTED), "{message}");
+        }
+    }
+
+    /// A refresh that failed for any other reason is a retry, and has to say which kind.
+    #[test]
+    fn a_refresh_that_merely_failed_keeps_its_cause() {
+        for (status, expected) in [
+            (
+                Some(StatusCode::TOO_MANY_REQUESTS),
+                "Server responded with an error: 429",
+            ),
+            (
+                Some(StatusCode::BAD_GATEWAY),
+                "Server responded with an error: 502",
+            ),
+            (None, "HTTP transport error"),
+        ] {
+            let error = refresh(status);
+            assert!(!is_session_rejected(&error), "{status:?}");
+            let message = SessionOpError::Op(error).into_message("Failed to put");
+            assert!(message.starts_with("Failed to put: "), "{message}");
+            assert!(message.contains(expected), "{message}");
+        }
     }
 
     #[test]

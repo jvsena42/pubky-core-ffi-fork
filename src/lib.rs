@@ -878,7 +878,7 @@ pub fn sign_out(session_secret: String) -> Vec<String> {
             Ok(_) => create_response_vector(false, "Sign out success".to_string()),
             Err((error, _)) => create_response_vector(
                 true,
-                format!("Failed to sign out: {}", full_error_chain(&error)),
+                format!("Failed to sign out: {}", session_cache::error_text(&error)),
             ),
         }
     })
@@ -981,7 +981,10 @@ pub fn revoke_own_grant(session_secret: String) -> Vec<String> {
         if !session_cache::is_session_rejected(&error) {
             return create_response_vector(
                 true,
-                format!("Failed to revoke grant: {}", full_error_chain(&error)),
+                format!(
+                    "Failed to revoke grant: {}",
+                    session_cache::error_text(&error)
+                ),
             );
         }
 
@@ -1154,7 +1157,10 @@ pub fn revalidate_session(session_secret: String) -> Vec<String> {
             ),
             Err(error) => create_response_vector(
                 true,
-                format!("Failed to revalidate session: {}", full_error_chain(&error)),
+                format!(
+                    "Failed to revalidate session: {}",
+                    session_cache::error_text(&error)
+                ),
             ),
         }
     })

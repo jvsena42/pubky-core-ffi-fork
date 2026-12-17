@@ -67,7 +67,7 @@ build_linux_in_container() {
         -v "$PWD":/src -w /src \
         -v pubkycore-cargo-registry:/usr/local/cargo/registry \
         -v pubkycore-cargo-git:/usr/local/cargo/git \
-        rust:1-bookworm bash -c '
+        rust:1-bullseye bash -c '
             export PATH=/usr/local/cargo/bin:$PATH
             set -e
             apt-get update -qq

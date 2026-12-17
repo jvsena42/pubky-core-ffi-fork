@@ -475,6 +475,7 @@ mod tests {
         Error::Request(RequestError::Server {
             status,
             message: String::new(),
+            retry_after: None,
         })
     }
 

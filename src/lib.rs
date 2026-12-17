@@ -480,7 +480,7 @@ pub fn delete_file(url: String, secret_key: String, client_id: String) -> Vec<St
             Ok(_) => create_response_vector(false, "Deleted successfully".to_string()),
             Err(error) => create_response_vector(
                 true,
-                format!("Failed to delete: {}", full_error_chain(&error)),
+                format!("Failed to delete: {}", session_cache::error_text(&error)),
             ),
         }
     })
@@ -1205,9 +1205,10 @@ pub fn put(url: String, content: String, secret_key: String, client_id: String) 
 
         match session.storage().put(path, content_bytes).await {
             Ok(_) => create_response_vector(false, trimmed_url.to_string()),
-            Err(error) => {
-                create_response_vector(true, format!("Failed to put: {}", full_error_chain(&error)))
-            }
+            Err(error) => create_response_vector(
+                true,
+                format!("Failed to put: {}", session_cache::error_text(&error)),
+            ),
         }
     })
 }
@@ -1251,9 +1252,10 @@ pub fn put_bytes(
 
         match session.storage().put(path, content).await {
             Ok(_) => create_response_vector(false, trimmed_url.to_string()),
-            Err(error) => {
-                create_response_vector(true, format!("Failed to put: {}", full_error_chain(&error)))
-            }
+            Err(error) => create_response_vector(
+                true,
+                format!("Failed to put: {}", session_cache::error_text(&error)),
+            ),
         }
     })
 }

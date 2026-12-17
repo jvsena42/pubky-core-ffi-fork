@@ -133,8 +133,11 @@ pub(crate) fn error_text(error: &Error) -> String {
     match error {
         Error::CredentialRefresh(CredentialRefreshError::Request {
             status: Some(status),
-        }) => format!("{text}: Server responded with an error: {status}"),
-        Error::CredentialRefresh(CredentialRefreshError::Request { status: None }) => {
+        }) if !status.is_success() => {
+            format!("{text}: Server responded with an error: {status}")
+        }
+        // No status, or a success whose body never arrived whole.
+        Error::CredentialRefresh(CredentialRefreshError::Request { .. }) => {
             format!("{text}: HTTP transport error")
         }
         _ => text,
@@ -478,8 +481,8 @@ pub(crate) fn is_session_rejected(error: &Error) -> bool {
             *status == StatusCode::UNAUTHORIZED || *status == StatusCode::FORBIDDEN
         }
         // The same refusal, met while the SDK was refreshing the bearer for this request. A `404`
-        // counts here and not above: on the refresh endpoint it means the grant is gone, where on
-        // a storage path it means the file is.
+        // counts here and not above: on the refresh endpoint it means the homeserver no longer has
+        // this user or grant, where on a storage path it means the file is missing.
         Error::CredentialRefresh(CredentialRefreshError::Request {
             status: Some(status),
         }) => matches!(
@@ -598,6 +601,7 @@ mod tests {
                 Some(StatusCode::BAD_GATEWAY),
                 "Server responded with an error: 502",
             ),
+            (Some(StatusCode::OK), "HTTP transport error"),
             (None, "HTTP transport error"),
         ] {
             let error = refresh(status);

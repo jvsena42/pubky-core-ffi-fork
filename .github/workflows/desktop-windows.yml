@@ -17,6 +17,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'build_desktop.sh'
+      - 'scripts/**'
       - '.github/workflows/desktop-windows.yml'
   push:
     branches: [main]

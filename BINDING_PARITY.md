@@ -1,4 +1,4 @@
-# Pubky 0.16 Binding Parity
+# Pubky binding parity
 
 This project binds Pubky's high-level client capabilities rather than exposing
 Rust implementation types such as `RequestBuilder`, generic serde helpers, or
@@ -22,16 +22,26 @@ the same UniFFI surface.
 | Grant flow cancellation | `cancel_grant_auth_flow` |
 | Signed/HPKE grant approvals | `GrantApprovalMode`, `GrantAuthFlowConfig.approval_format` |
 | User-selected auth approval | `auth_with_capabilities` |
+| Parent request inspection | `parse_auth_url`, `parse_deep_link` (`kind: "parent_grant"`) |
+| Homeserver support for parent and child grants | `grant_delegation_support` |
+| Parent approval with separate storage and encryption consent | `auth_with_capabilities` |
+| Parent and child grouping | `list_grants` (`kind`, `parent_id`) |
+| Child removal and cascading parent removal | `revoke_grant` |
 | Scoped encryption-key recovery | `grant_encryption_key_scopes`, `derive_grant_encryption_key`, `grant_signed_approval` |
 | Custom Grant proofs | `create_custom_grant_proof`, `verify_custom_grant_proof` |
-| Blocking direct signin | `sign_in_grant_blocking`, `sign_in_cookie_blocking` |
+| Blocking direct signin | `sign_in_grant_blocking` |
 | Historical/live event streams | `start_event_stream`, `stop_event_stream`, `stop_all_event_streams` |
 | Private event streams | `EventStreamConfig.session_secret` |
 | WebDAV locks | `session_lock`, `PubkyStorageLock` methods |
+| Account usage and quota (`GET /account`) | `session_account`, `AccountInfo` |
 | Typed failures | `PubkyCoreError` |
+| Request failure categories (`RequestError::kind`) | `PubkyCoreError::Transport { kind }`, `TransportErrorKind` |
+| Server `Retry-After` (`RequestError::retry_after`) | `PubkyCoreError::Server { retry_after_secs }` |
+| Grant credential refresh failures | `PubkyCoreError::CredentialRefresh { status }` |
+| Response byte limits | `PubkyCoreError::Oversized { limit, details }` |
 
-The legacy string-vector APIs remain available unchanged for downstream
-compatibility.
+Existing string-vector APIs return `[error, data]`. For the cookie APIs removed
+in SDK 0.20, see [String Contracts](README.md#string-contracts).
 
 ## Fork additions for a multi-identity process (loopky#214)
 

@@ -67,7 +67,7 @@ build_linux_in_container() {
         -v "$PWD":/src -w /src \
         -v pubkycore-cargo-registry:/usr/local/cargo/registry \
         -v pubkycore-cargo-git:/usr/local/cargo/git \
-        rust:1-bookworm bash -c '
+        rust:1-bullseye bash -c '
             export PATH=/usr/local/cargo/bin:$PATH
             set -e
             apt-get update -qq
@@ -102,7 +102,9 @@ build_macos() {
     fi
     echo "Building aarch64-apple-darwin natively..."
     rustup target add aarch64-apple-darwin
-    cargo build --release --target aarch64-apple-darwin
+    # rustc's own stripping leaves a dylib dyld refuses to load ("mis-aligned LINKEDIT string
+    # pool", https://github.com/rust-lang/rust/issues/157750); `strip -x` below does not.
+    cargo rustc --release --lib --target aarch64-apple-darwin -- -C strip=none
     install_artifact \
         "target/aarch64-apple-darwin/release/libpubkycore.dylib" \
         "darwin-aarch64/libpubkycore.dylib" \

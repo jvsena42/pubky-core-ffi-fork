@@ -145,9 +145,10 @@ jobs:
 
       # `build_desktop.sh` copies the dylib into the Python package, whose import compares every
       # function's checksum with the library beside it.
+      # The first element is the error flag.
       - name: The Python package imports against it
         working-directory: bindings/python
-        run: python3 -c 'from pubkycore.pubkycore import generate_secret_key; assert generate_secret_key()[0] == "success"'
+        run: python3 -c 'from pubkycore.pubkycore import generate_secret_key; assert generate_secret_key()[0] == "false"'
 
       - name: Package
         run: tar -C bindings/desktop -czf desktop-darwin-aarch64.tar.gz darwin-aarch64

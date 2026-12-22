@@ -1,0 +1,174 @@
+# Builds every native library from source and checks it against the committed bindings.
+#
+# The libraries are not in git: a clone used to be 1.3 GB of old builds. A consumer takes them from
+# a release (`release.yml` runs this same workflow), or from the artifacts of a run here.
+#
+# **First-party actions only, pinned by commit.** What this produces ends up inside an app, so every
+# action in the chain is supply-chain surface for it.
+name: Bindings
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source-only:
+    name: No native library in git
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All of it: a library that is added and then removed is still in every clone.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: ./scripts/verify_source_only.sh
+
+  linux:
+    name: linux-x86-64
+    runs-on: ubuntu-latest
+    # A cdylib needs at least its builder's glibc, and consumers need 2.34 or lower.
+    container: rust:1-bullseye
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: ./build_desktop.sh linux
+
+      # Loaded, so checksum *values* are compared too: a signature change that kept its name passes
+      # the name check and fails here, as it would in JNA at a consumer's first call.
+      - name: Every committed binding matches this source
+        run: |
+          for binding in bindings/android/pubkycore.kt bindings/ios/pubkycore.swift bindings/python/pubkycore/pubkycore.py; do
+            python3 scripts/check_ffi_exports.py --bindings "$binding" --load bindings/desktop/linux-x86-64/libpubkycore.so
+          done
+
+      - name: It needs glibc 2.34 or lower
+        run: |
+          max=$(objdump -T bindings/desktop/linux-x86-64/libpubkycore.so | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
+          echo "$max"
+          test "$(printf '%s\nGLIBC_2.34\n' "$max" | sort -V | tail -1)" = GLIBC_2.34
+
+      - name: Offline binding checks
+        run: |
+          cp bindings/desktop/linux-x86-64/libpubkycore.so bindings/python/pubkycore/
+          bash tests/bindings/check_header_layouts.sh
+          python3 tests/bindings/test_python_patches.py
+          python3 tests/bindings/test_python_bindings.py bindings/python
+
+      - name: Package
+        run: tar -C bindings/desktop -czf desktop-linux-x86-64.tar.gz linux-x86-64
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-linux-x86-64
+          path: desktop-linux-x86-64.tar.gz
+          if-no-files-found: error
+
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned NDK
+        run: |
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$(cat .ndk-version)" > /dev/null
+          test -d "$ANDROID_HOME/ndk/$(cat .ndk-version)"
+
+      - name: Build
+        run: |
+          rustc --version
+          ANDROID_SDK_ROOT="$ANDROID_HOME" ./build_android.sh
+
+      - name: The committed Kotlin binding is the one this source generates
+        run: git diff --exit-code -- bindings/android/pubkycore.kt
+
+      - name: Package
+        run: (cd bindings/android && zip -q -X -r "$GITHUB_WORKSPACE/android-jniLibs.zip" jniLibs pubkycore.kt)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-jniLibs
+          path: android-jniLibs.zip
+          if-no-files-found: error
+
+  darwin:
+    name: darwin-aarch64
+    # Apple Silicon: `build_desktop.sh macos` refuses an Intel host.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          rustc --version
+          ./build_desktop.sh macos
+
+      - name: It is arm64 only
+        run: test "$(lipo -archs bindings/desktop/darwin-aarch64/libpubkycore.dylib)" = arm64
+
+      - name: It loads, and every committed binding matches it
+        run: |
+          for binding in bindings/android/pubkycore.kt bindings/ios/pubkycore.swift bindings/python/pubkycore/pubkycore.py; do
+            python3 scripts/check_ffi_exports.py --bindings "$binding" --load bindings/desktop/darwin-aarch64/libpubkycore.dylib
+          done
+
+      # `build_desktop.sh` copies the dylib into the Python package, whose import compares every
+      # function's checksum with the library beside it.
+      - name: The Python package imports against it
+        working-directory: bindings/python
+        run: python3 -c 'from pubkycore.pubkycore import generate_secret_key; assert generate_secret_key()[0] == "success"'
+
+      - name: Package
+        run: tar -C bindings/desktop -czf desktop-darwin-aarch64.tar.gz darwin-aarch64
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-darwin-aarch64
+          path: desktop-darwin-aarch64.tar.gz
+          if-no-files-found: error
+
+  ios:
+    name: ios
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Rewrites `crate-type` in Cargo.toml to add `staticlib`; the checkout is disposable.
+      - name: Build
+        run: |
+          rustc --version
+          xcodebuild -version
+          ./build_ios.sh
+
+      - name: The committed Swift binding and headers are the ones this source generates
+        run: git diff --exit-code -- bindings/ios ':!bindings/ios/PubkyCore.xcframework/Info.plist'
+
+      # The binding, the headers inside the framework and the `.a` files are one artifact.
+      - name: Package
+        run: (cd bindings/ios && zip -q -X -r "$GITHUB_WORKSPACE/ios.zip" PubkyCore.xcframework pubkycore.swift pubkycoreFFI.h module.modulemap)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios
+          path: ios.zip
+          if-no-files-found: error

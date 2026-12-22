@@ -273,6 +273,13 @@ Play Console accepts as it is. Symbols only fit the build they came from:
 **Releasing.** Push a `fork-vX.Y.Z` tag on `main`. `.github/workflows/release.yml` builds every row
 again and publishes the archives with `SHA256SUMS`. The prefix keeps these tags apart from upstream's.
 
+**Merging upstream.** Upstream commits its libraries, so never merge it directly, and never use
+GitHub's "Sync fork" button. `scripts/sync_upstream.sh` fetches it without them:
+
+```
+scripts/sync_upstream.sh && git merge upstream-filtered/main
+```
+
 `scripts/verify_source_only.sh` fails when a library or a file over 1 MB is anywhere in the history.
 
 CI builds the Linux row inside `rust:1-bullseye` rather than on the runner: a cdylib links against

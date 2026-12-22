@@ -9,3 +9,9 @@
 # Editor-based HTTP Client requests
 /httpRequests/
 __pycache__/
+
+# Native libraries are build output: see "Native libraries" in README.md.
+*.a
+*.so
+*.dylib
+*.dll

@@ -5,9 +5,8 @@
 
 Every generated binding (`pubkycoreFFI.h`, `pubkycore.kt`, `pubkycore.swift`, `pubkycore.py`)
 names each exported function as `uniffi_pubkycore_fn_func_<name>` and resolves it at load, or at
-link. A binary built from another commit — a merge that resolved a row to the other branch's
-build, a CI artifact downloaded for the wrong head — exports a different set, and nothing else
-notices until a consumer's first call: JNA's `UnsatisfiedLinkError`, an Xcode link failure, a
+link. A binary built from another commit, such as a CI artifact downloaded for the wrong head,
+exports a different set, and nothing else notices until a consumer's first call: JNA's `UnsatisfiedLinkError`, an Xcode link failure, a
 Python `AttributeError`. This compares the sets, so a binary row cannot be silently swapped.
 
 Names are not the whole contract: a signature change that keeps a function's name changes its
@@ -17,7 +16,7 @@ binary this host can load (the desktop row for its own OS) and compares each wit
 binding embeds. The Android and iOS rows cannot be loaded on a CI runner and get the name check
 only. Neither check can tell a stale build whose FFI surface did not change from a fresh one —
 nothing in the binary says which commit it came from — so that is left to building every row
-from source in CI and committing exactly what it uploaded.
+from source in CI and releasing exactly what it built.
 
 Only the standard library, so it runs the same on every CI row and inside the build scripts.
 """

@@ -258,24 +258,23 @@ SDK, so unlike the Linux row there is no container that can cross-build it. See
 `.github/workflows/desktop-windows.yml`, which also asserts the DLL needs no Visual C++
 redistributable — a check the build itself cannot make, since the runner has one installed.
 
-The two Apple rows — the macOS dylib and the iOS XCFramework — come from
-`.github/workflows/desktop-macos.yml` whenever the developer's machine is not a Mac. Both
-workflows only *upload* artifacts; a person downloads them (`gh run download <run-id>`) and
-commits them, so that a workflow running on a pull request can never write a binary into the
-repository by itself. The macOS dylib is committed **twice**: under `bindings/desktop/` for JNA
-and as `bindings/python/pubkycore/libpubkycore.dylib`, the one the Python module loads.
-`build_desktop.sh macos` writes both, and the workflow imports the Python package against the
-fresh build, because the module checks every function's checksum at import — a dylib older than
-`pubkycore.py` fails `import pubkycore` with a missing symbol, and nothing else notices.
+### Native libraries
 
-**Every row has to export what the bindings resolve, and a merge can quietly break that.** The
-generated bindings name each function (`uniffi_pubkycore_fn_func_*`) and resolve it at load or at
-link, so a binary from another commit — a merge that resolved a row to the other branch's build —
-fails on a consumer's first call and nowhere earlier. `scripts/check_ffi_exports.py` compares a
-binary's exports with a binding's list; every build script runs it on the row it just produced,
-and `.github/workflows/ffi-exports.yml` runs it on every committed row on every pull request.
+The compiled libraries are not in git; the generated bindings and headers are. Take the libraries
+from a [release](https://github.com/jvsena42/pubky-core-ffi-fork/releases), or build them with the
+scripts above. `.github/workflows/bindings.yml` builds every row on each pull request and uploads it
+as an artifact, which is how to get the Apple rows without a Mac (`gh run download <run-id>`).
 
-The Linux row is built inside `rust:1-bullseye` rather than on the host: a cdylib links against
+**A library only works with the bindings of its own source.** The generated bindings name each
+function (`uniffi_pubkycore_fn_func_*`) and resolve it at load or at link, so a library from another
+commit fails on a consumer's first call and nowhere earlier. `scripts/check_ffi_exports.py` compares
+a library's exports with a binding's list. The Android, iOS and desktop scripts run it on what they
+just produced, and the workflow also fails when the committed Kotlin or Swift is not what the source
+generates. When a library comes from a release, take the binding from the same archive.
+
+`scripts/verify_source_only.sh` fails when a library or a file over 1 MB is anywhere in the history.
+
+CI builds the Linux row inside `rust:1-bullseye` rather than on the runner: a cdylib links against
 its builder's glibc, and consumers (loopky's CLI container is `ubuntu:22.04`) need the floor at
 2.34 or below. Check it with
 `objdump -T bindings/desktop/linux-x86-64/libpubkycore.so | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1`.
@@ -289,7 +288,9 @@ cargo test -- --test-threads=1
 To check the generated bindings offline, without a homeserver:
 
 ```sh
-bash tests/bindings/check_header_layouts.sh
+# The Python package needs the library beside it. On a Mac, `./build.sh desktop macos` puts it there.
+./build.sh desktop linux && cp bindings/desktop/linux-x86-64/libpubkycore.so bindings/python/pubkycore/
+CC=clang bash tests/bindings/check_header_layouts.sh
 python3 tests/bindings/test_python_patches.py
 python3 tests/bindings/test_python_bindings.py bindings/python
 kotlinc -cp "$JNA_JAR" -d /tmp/pubkycore-lifetime \
@@ -311,14 +312,16 @@ JNA_JAR=/path/to/jna-5.18.1.jar bash tests/native/run.sh
 ### Installation
 1. Add the XCFramework to your Xcode project:
 
-   - Drag bindings/ios/PubkyCore.xcframework into your Xcode project
-     Ensure "Copy items if needed" is checked
-     Add the framework to your target
+   - Take PubkyCore.xcframework from `ios.zip` in a release, or build it (see
+     [Native libraries](#native-libraries)); git holds only its headers
+   - Drag it into your Xcode project
+   - Ensure "Copy items if needed" is checked
+   - Add the framework to your target
 
 
 2. Copy the Swift bindings:
 
-   - Add bindings/ios/pubkycore.swift to your project
+   - Add `pubkycore.swift` to your project, from the same `ios.zip` or from bindings/ios after a build
 
 ### Basic Usage
 ```swift
@@ -430,12 +433,14 @@ class ViewController: UIViewController {
 ### Installation
 1. Add the JNI libraries to your project:
 
-   - Copy the contents of bindings/android/jniLibs to your project's app/src/main/jniLibs directory
+   - Copy the contents of `jniLibs` from `android-jniLibs.zip` in a release, or from
+     bindings/android after a build (see [Native libraries](#native-libraries)), to your project's app/src/main/jniLibs directory
 
 
 2. Add the Kotlin bindings:
 
-   - Copy bindings/android/pubkycore.kt to your project's source directory
+   - Copy `pubkycore.kt` to your project's source directory, from the same `android-jniLibs.zip` or
+     from bindings/android after a build
 
 3. Add JNA 5.18.1 or a compatible newer release:
 

@@ -268,8 +268,9 @@ as an artifact, which is how to get the Apple rows without a Mac (`gh run downlo
 **A library only works with the bindings of its own source.** The generated bindings name each
 function (`uniffi_pubkycore_fn_func_*`) and resolve it at load or at link, so a library from another
 commit fails on a consumer's first call and nowhere earlier. `scripts/check_ffi_exports.py` compares
-a library's exports with a binding's list. Every build script runs it on what it just produced, and
-the workflow also fails when a committed binding is not the one the source generates.
+a library's exports with a binding's list. The Android, iOS and desktop scripts run it on what they
+just produced, and the workflow also fails when the committed Kotlin or Swift is not what the source
+generates. When a library comes from a release, take the binding from the same archive.
 
 `scripts/verify_source_only.sh` fails when a library or a file over 1 MB is anywhere in the history.
 
@@ -287,7 +288,9 @@ cargo test -- --test-threads=1
 To check the generated bindings offline, without a homeserver:
 
 ```sh
-bash tests/bindings/check_header_layouts.sh
+# The Python package needs the library beside it. On a Mac, `./build.sh desktop macos` puts it there.
+./build.sh desktop linux && cp bindings/desktop/linux-x86-64/libpubkycore.so bindings/python/pubkycore/
+CC=clang bash tests/bindings/check_header_layouts.sh
 python3 tests/bindings/test_python_patches.py
 python3 tests/bindings/test_python_bindings.py bindings/python
 kotlinc -cp "$JNA_JAR" -d /tmp/pubkycore-lifetime \
@@ -311,14 +314,14 @@ JNA_JAR=/path/to/jna-5.18.1.jar bash tests/native/run.sh
 
    - Take PubkyCore.xcframework from `ios.zip` in a release, or build it (see
      [Native libraries](#native-libraries)); git holds only its headers
-     Drag it into your Xcode project
-     Ensure "Copy items if needed" is checked
-     Add the framework to your target
+   - Drag it into your Xcode project
+   - Ensure "Copy items if needed" is checked
+   - Add the framework to your target
 
 
 2. Copy the Swift bindings:
 
-   - Add bindings/ios/pubkycore.swift to your project
+   - Add `pubkycore.swift` to your project, from the same `ios.zip` or from bindings/ios after a build
 
 ### Basic Usage
 ```swift
@@ -436,7 +439,8 @@ class ViewController: UIViewController {
 
 2. Add the Kotlin bindings:
 
-   - Copy bindings/android/pubkycore.kt to your project's source directory
+   - Copy `pubkycore.kt` to your project's source directory, from the same `android-jniLibs.zip` or
+     from bindings/android after a build
 
 3. Add JNA 5.18.1 or a compatible newer release:
 

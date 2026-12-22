@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# macOS runners are scarce, and a superseded push would hold two of them.
+concurrency:
+  group: bindings-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash
@@ -32,19 +37,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: ./scripts/verify_source_only.sh
+      # Clang, because the generated headers use its nullability keywords.
+      - run: CC=clang bash tests/bindings/check_header_layouts.sh
 
   linux:
     name: linux-x86-64
     runs-on: ubuntu-latest
     # A cdylib needs at least its builder's glibc, and consumers need 2.34 or lower.
-    container: rust:1-bullseye
+    container: rust:1-bullseye@sha256:4730e387a220a08a365c77da3096544dde214f9d796c16284d4be45438cad4a9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Build
-        run: ./build_desktop.sh linux
+        run: |
+          ./build_desktop.sh linux
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code -- Cargo.lock
 
       # Loaded, so checksum *values* are compared too: a signature change that kept its name passes
       # the name check and fails here, as it would in JNA at a consumer's first call.
@@ -63,7 +73,6 @@ jobs:
       - name: Offline binding checks
         run: |
           cp bindings/desktop/linux-x86-64/libpubkycore.so bindings/python/pubkycore/
-          bash tests/bindings/check_header_layouts.sh
           python3 tests/bindings/test_python_patches.py
           python3 tests/bindings/test_python_bindings.py bindings/python
 
@@ -95,8 +104,11 @@ jobs:
           rustc --version
           ANDROID_SDK_ROOT="$ANDROID_HOME" ./build_android.sh
 
+      # `git status` too, which also sees a file the generator has started to add.
       - name: The committed Kotlin binding is the one this source generates
-        run: git diff --exit-code -- bindings/android/pubkycore.kt
+        run: |
+          git diff --exit-code -- Cargo.lock bindings/android
+          test -z "$(git status --porcelain -- bindings/android)"
 
       - name: Package
         run: (cd bindings/android && zip -q -X -r "$GITHUB_WORKSPACE/android-jniLibs.zip" jniLibs pubkycore.kt)
@@ -107,8 +119,9 @@ jobs:
           path: android-jniLibs.zip
           if-no-files-found: error
 
-  darwin:
-    name: darwin-aarch64
+  # Both Apple rows in one job, because macOS runners are scarce.
+  apple:
+    name: darwin-aarch64 and ios
     # Apple Silicon: `build_desktop.sh macos` refuses an Intel host.
     runs-on: macos-15
     steps:
@@ -116,7 +129,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build
+      - name: Build the macOS library
         run: |
           rustc --version
           ./build_desktop.sh macos
@@ -145,23 +158,16 @@ jobs:
           path: desktop-darwin-aarch64.tar.gz
           if-no-files-found: error
 
-  ios:
-    name: ios
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       # Rewrites `crate-type` in Cargo.toml to add `staticlib`; the checkout is disposable.
-      - name: Build
+      - name: Build the XCFramework
         run: |
-          rustc --version
           xcodebuild -version
           ./build_ios.sh
 
       - name: The committed Swift binding and headers are the ones this source generates
-        run: git diff --exit-code -- bindings/ios ':!bindings/ios/PubkyCore.xcframework/Info.plist'
+        run: |
+          git diff --exit-code -- Cargo.lock bindings/ios ':!bindings/ios/PubkyCore.xcframework/Info.plist'
+          test -z "$(git status --porcelain -- bindings/ios ':!bindings/ios/PubkyCore.xcframework/Info.plist')"
 
       # The binding, the headers inside the framework and the `.a` files are one artifact.
       - name: Package

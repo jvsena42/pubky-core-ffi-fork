@@ -263,7 +263,8 @@ function (`uniffi_pubkycore_fn_func_*`) and resolve it at load or at link, so a 
 commit fails on a consumer's first call and nowhere earlier. `scripts/check_ffi_exports.py` compares
 a library's exports with a binding's list. The Android, iOS and desktop scripts run it on what they
 just produced, and the workflow also fails when the committed Kotlin or Swift is not what the source
-generates. When a library comes from a release, take the binding from the same archive.
+generates. When a library comes from a release, take the binding from the same
+release (the Kotlin one is in `android-jniLibs.zip`).
 
 **Android debug symbols.** `build_android.sh` strips the libraries it ships and keeps the debug half
 in `bindings/android/symbols/`. A release carries it as `android-native-debug-symbols.zip`, which

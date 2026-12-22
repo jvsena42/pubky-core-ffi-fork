@@ -15,13 +15,16 @@ cd "$(dirname "$0")/.."
 readonly UPSTREAM_URL="${UPSTREAM_URL:-https://github.com/pubky/pubky-core-ffi.git}"
 readonly FILTER_REPO="git-filter-repo==2.47.0"
 readonly REF="refs/remotes/upstream-filtered/main"
+# Checked here first, so a bad result never becomes something to merge.
+readonly CANDIDATE="refs/sync-upstream/candidate"
 # Upstream's main when this history was filtered. Its absence from a new result means the IDs changed.
 readonly KNOWN_COMMIT="69234602feded02dc604a9c32392b3dcde908543"
 
 command -v uvx >/dev/null || { echo "Error: uvx is needed to run git-filter-repo (https://docs.astral.sh/uv/)." >&2; exit 1; }
 
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# Not /tmp, which is often held in memory: this takes more than 1 GB.
+work="$(mktemp -d "${TMPDIR:-/var/tmp}/sync-upstream.XXXXXX")"
+trap 'rm -rf "$work"; git update-ref -d "$CANDIDATE" 2>/dev/null || true' EXIT
 
 echo "Fetching upstream (about 1 GB)..."
 git init -q --bare "$work/upstream.git"
@@ -38,6 +41,7 @@ if ! git -C "$work/upstream.git" merge-base --is-ancestor "$KNOWN_COMMIT" main 2
     exit 1
 fi
 
-git fetch -q --no-tags "$work/upstream.git" "+refs/heads/main:$REF"
-./scripts/verify_source_only.sh "$REF"
+git fetch -q --no-tags "$work/upstream.git" "+refs/heads/main:$CANDIDATE"
+./scripts/verify_source_only.sh "$CANDIDATE"
+git update-ref "$REF" "$CANDIDATE"
 echo "Ready: git merge upstream-filtered/main ($(git rev-list --count "HEAD..$REF") new commits)"

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Fails if a native library, or any file over 1 MB, is in the history of HEAD.
+# Fails if a native library, or any file over 1 MB, is in the history of HEAD, or of the given ref.
 #
 # History rather than the tree: a library that was added and then removed is still downloaded by
 # every clone. Merging upstream without `scripts/sync_upstream.sh` is what this catches.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+readonly REF="${1:-HEAD}"
 readonly MAX_BYTES=1000000
 
-offending="$(git rev-list --objects HEAD |
+offending="$(git rev-list --objects "$REF" |
     git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' |
     awk -v max="$MAX_BYTES" '
         $1 == "blob" {
@@ -23,4 +24,4 @@ if [[ -n "$offending" ]]; then
     sort -rn <<< "$offending" | head -20 >&2
     exit 1
 fi
-echo "No native library in the history of HEAD."
+echo "No native library in the history of $REF."

@@ -44,6 +44,7 @@ jobs:
     name: linux-x86-64
     runs-on: ubuntu-latest
     # A cdylib needs at least its builder's glibc, and consumers need 2.34 or lower.
+    # To update: `docker buildx imagetools inspect rust:1-bullseye` prints the current digest.
     container: rust:1-bullseye@sha256:4730e387a220a08a365c77da3096544dde214f9d796c16284d4be45438cad4a9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

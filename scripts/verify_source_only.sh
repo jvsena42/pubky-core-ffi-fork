@@ -15,7 +15,7 @@ offending="$(git rev-list --objects HEAD |
             size = $2
             path = $0
             sub(/^blob [0-9]+ /, "", path)
-            if (size > max || path ~ /\.(a|so|dylib|dll)$/) print size, path
+            if (size > max || path ~ /\.(a|so|dylib|dll|dbg)$/) print size, path
         }')"
 
 if [[ -n "$offending" ]]; then

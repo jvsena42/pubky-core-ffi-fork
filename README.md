@@ -265,6 +265,14 @@ a library's exports with a binding's list. The Android, iOS and desktop scripts 
 just produced, and the workflow also fails when the committed Kotlin or Swift is not what the source
 generates. When a library comes from a release, take the binding from the same archive.
 
+**Android debug symbols.** `build_android.sh` strips the libraries it ships and keeps the debug half
+in `bindings/android/symbols/`. A release carries it as `android-native-debug-symbols.zip`, which
+Play Console accepts as it is. Symbols only fit the build they came from:
+`scripts/check_android_symbols.sh <jniLibs> <symbols>` compares the build IDs.
+
+**Releasing.** Push a `fork-vX.Y.Z` tag on `main`. `.github/workflows/release.yml` builds every row
+again and publishes the archives with `SHA256SUMS`. The prefix keeps these tags apart from upstream's.
+
 `scripts/verify_source_only.sh` fails when a library or a file over 1 MB is anywhere in the history.
 
 CI builds the Linux row inside `rust:1-bullseye` rather than on the runner: a cdylib links against

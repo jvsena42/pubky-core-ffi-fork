@@ -7,6 +7,7 @@ cd "$SCRIPT_DIR"
 
 readonly BASE_DIR="./bindings/android"
 readonly JNILIBS_DIR="$BASE_DIR/jniLibs"
+readonly SYMBOLS_DIR="$BASE_DIR/symbols"
 readonly NDK_VERSION_FILE="$SCRIPT_DIR/.ndk-version"
 readonly CARGO_NDK_VERSION="3.5.4"
 
@@ -70,6 +71,10 @@ rustup target add \
 
 echo "Building Rust libraries for all shipped Android ABIs..."
 # Keep a content-derived GNU build ID for native crash symbol matching.
+# Line tables for the symbol files below; the shipped libraries are stripped. Set here and not in
+# Cargo.toml, because the iOS static libraries are never stripped and would grow with it.
+CARGO_PROFILE_RELEASE_DEBUG=line-tables-only \
+CARGO_PROFILE_RELEASE_STRIP=none \
 RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-Wl,--build-id=sha1" \
 cargo ndk \
     -o "$JNILIBS_DIR" \
@@ -82,6 +87,20 @@ cargo ndk \
 
 # Strip debug symbols. cargo-ndk 3.x strips release output by default and 4.x does not, so do it
 # explicitly rather than depend on a build-tool default that has already changed once.
+NDK_BIN="$(dirname "$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-objcopy 2>/dev/null | head -1)")"
+readonly NDK_BIN
+
+# The debug half of each library, in the layout Play Console takes as native debug symbols:
+# `<abi>/libpubkycore.so.dbg`. Taken from Cargo's output, because cargo-ndk may already have
+# stripped the copy in jniLibs.
+echo "Extracting debug symbols..."
+for row in armeabi-v7a:armv7-linux-androideabi arm64-v8a:aarch64-linux-android \
+    x86:i686-linux-android x86_64:x86_64-linux-android; do
+    mkdir -p "$SYMBOLS_DIR/${row%%:*}"
+    "$NDK_BIN/llvm-objcopy" --only-keep-debug \
+        "target/${row#*:}/release/libpubkycore.so" "$SYMBOLS_DIR/${row%%:*}/libpubkycore.so.dbg"
+done
+
 echo "Stripping debug symbols..."
 LLVM_STRIP=$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-strip 2>/dev/null | head -1)
 if [[ -z "$LLVM_STRIP" ]]; then
@@ -89,6 +108,9 @@ if [[ -z "$LLVM_STRIP" ]]; then
     exit 1
 fi
 find "$JNILIBS_DIR" -name 'libpubkycore.so' -exec "$LLVM_STRIP" {} +
+
+echo "Checking the symbols belong to the stripped libraries..."
+LLVM_READELF="$NDK_BIN/llvm-readelf" ./scripts/check_android_symbols.sh "$JNILIBS_DIR" "$SYMBOLS_DIR"
 
 echo "Verifying 16 KB ELF LOAD alignment..."
 ./scripts/verify_android_page_size.sh "$JNILIBS_DIR"

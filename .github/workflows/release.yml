@@ -1,0 +1,95 @@
+# A `fork-vX.Y.Z` tag on main builds every row again and publishes it. The prefix keeps these tags
+# apart from any upstream adds.
+#
+# First-party actions only, pinned by commit, for the reason bindings.yml gives.
+name: Release
+
+on:
+  push:
+    tags: ['fork-v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check-tag:
+    name: The tag can be released
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^fork-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not fork-vX.Y.Z"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          # Consumers pin what a release holds by hash, so it is never replaced.
+          if out=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" 2>&1); then
+            echo "::error::release $TAG already exists"; exit 1
+          elif ! grep -q 'release not found' <<< "$out"; then
+            echo "::error::could not look for release $TAG: $out"; exit 1
+          fi
+
+  build:
+    needs: check-tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/bindings.yml
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    # The only job that can write, and it runs nothing from the repository or its dependencies.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          for want in android-jniLibs.zip android-native-debug-symbols.zip ios.zip \
+              desktop-linux-x86-64.tar.gz desktop-darwin-aarch64.tar.gz; do
+            test -s "$want" || { echo "::error::$want was not built"; exit 1; }
+          done
+          sha256sum -- * | tee "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "Built from \`$GITHUB_SHA\`."
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+            echo
+            echo "Check where a file came from: \`gh attestation verify <file> -R $GITHUB_REPOSITORY\`."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

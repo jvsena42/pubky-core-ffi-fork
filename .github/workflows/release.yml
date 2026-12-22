@@ -91,5 +91,8 @@ jobs:
             echo
             echo "Check where a file came from: \`gh attestation verify <file> -R $GITHUB_REPOSITORY\`."
           } > "$RUNNER_TEMP/notes.md"
+          # The tag may have moved since the build started.
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::$TAG now points at $tagged"; exit 1; }
           gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --verify-tag \
             --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

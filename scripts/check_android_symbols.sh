@@ -9,6 +9,7 @@ set -euo pipefail
 
 readonly JNILIBS_DIR="${1:?JNILIBS_DIR}" SYMBOLS_DIR="${2:?SYMBOLS_DIR}"
 readonly READELF="${LLVM_READELF:-readelf}"
+command -v "$READELF" >/dev/null || { echo "Error: no readelf here; set LLVM_READELF to the NDK's llvm-readelf." >&2; exit 1; }
 
 build_id() { "$READELF" -n "$1" | sed -n 's/.*Build ID: *//p'; }
 has_line_tables() { [[ "$("$READELF" -S -W "$1")" == *.debug_line* ]]; }

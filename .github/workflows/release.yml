@@ -146,12 +146,16 @@ jobs:
           tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::$TAG now points at $tagged"; exit 1; }
           published=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          for file in dist/*; do
-            name=${file##*/}
+          # The checksums last, and nothing at all when any published file differs.
+          missing=()
+          for name in ios.zip desktop-darwin-aarch64.tar.gz SHA256SUMS-apple; do
             if grep -qxF -- "$name" <<< "$published"; then
               gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$name" -D "$RUNNER_TEMP/published"
-              cmp "$file" "$RUNNER_TEMP/published/$name" || { echo "::error::a different $name is already published"; exit 1; }
+              cmp "dist/$name" "$RUNNER_TEMP/published/$name" || { echo "::error::a different $name is already published"; exit 1; }
             else
-              gh release upload "$TAG" "$file" -R "$GITHUB_REPOSITORY"
+              missing+=("$name")
             fi
+          done
+          for name in "${missing[@]}"; do
+            gh release upload "$TAG" "dist/$name" -R "$GITHUB_REPOSITORY"
           done

@@ -336,8 +336,16 @@ release goes in the app or in the package:
 ```
 
 `maven/` does the packaging and `maven/consumer` is a project that uses the result. To try a local
-build in an app, copy the libraries to `maven/libs` and run `./gradlew publishToMavenLocal
--PffiVersion=0.0.0-local` there.
+build in an app, copy the libraries to `maven/libs` (the layout is in `maven/build.gradle.kts`) and
+publish the artifacts you have libraries for:
+
+```shell
+cd maven
+./gradlew :kotlin:publishToMavenLocal :android:publishToMavenLocal -PffiVersion=0.0.0-local
+```
+
+After changing a plugin or a dependency there, update its pinned hashes by running the same tasks
+with `--write-verification-metadata sha256`.
 
 ### Debug symbols and releases
 

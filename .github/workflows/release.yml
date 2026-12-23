@@ -137,7 +137,7 @@ jobs:
         with:
           subject-path: dist/*
 
-      # Without `--clobber`, so a file that is already published makes this fail.
+      # A rerun resumes a partial upload. A published file is compared, never replaced.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,4 +145,13 @@ jobs:
         run: |
           tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::$TAG now points at $tagged"; exit 1; }
-          gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY"
+          published=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for file in dist/*; do
+            name=${file##*/}
+            if grep -qxF -- "$name" <<< "$published"; then
+              gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$name" -D "$RUNNER_TEMP/published"
+              cmp "$file" "$RUNNER_TEMP/published/$name" || { echo "::error::a different $name is already published"; exit 1; }
+            else
+              gh release upload "$TAG" "$file" -R "$GITHUB_REPOSITORY"
+            fi
+          done

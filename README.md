@@ -276,7 +276,8 @@ Play Console accepts as it is. Symbols only fit the build they came from:
 again and publishes the archives with `SHA256SUMS`. The prefix keeps these tags apart from upstream's.
 The Apple files join the release later, with `SHA256SUMS-apple`, because GitHub can take hours to find
 a macOS runner. When it gives up, retry with `gh run rerun <run-id> --failed`; that publishes nothing
-twice.
+twice. GitHub allows 50 reruns within 30 days. After that the release stays without its Apple files,
+and they need a new tag.
 
 **Merging upstream.** Upstream commits its libraries, so never merge it directly, and never use
 GitHub's "Sync fork" button. `scripts/sync_upstream.sh` fetches it without them:

@@ -2,7 +2,7 @@
 #
 # Apart from `bindings.yml` because GitHub can take hours to find a macOS runner, and drops a job that
 # waits about 15 minutes. A release of the other rows must not depend on that. To retry a dropped job:
-# `gh run rerun <run> --failed`.
+# `gh run rerun <run> --failed`, at most 50 times and within 30 days.
 #
 # First-party actions only, pinned by commit, for the reason bindings.yml gives.
 name: Apple bindings

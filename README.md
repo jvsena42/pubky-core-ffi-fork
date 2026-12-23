@@ -255,8 +255,9 @@ inside a jar with no install step:
 
 The compiled libraries are not in git; the generated bindings and headers are. Take the libraries
 from a [release](https://github.com/jvsena42/pubky-core-ffi-fork/releases), or build them with the
-scripts above. `.github/workflows/bindings.yml` builds every row on each pull request and uploads it
-as an artifact, which is how to get the Apple rows without a Mac (`gh run download <run-id>`).
+scripts above. `.github/workflows/bindings.yml` and `apple.yml` build every row on each pull request
+and upload it as an artifact, which is how to get the Apple rows without a Mac
+(`gh run download <run-id>`).
 
 **A library only works with the bindings of its own source.** The generated bindings name each
 function (`uniffi_pubkycore_fn_func_*`) and resolve it at load or at link, so a library from another
@@ -273,6 +274,11 @@ Play Console accepts as it is. Symbols only fit the build they came from:
 
 **Releasing.** Push a `fork-vX.Y.Z` tag on `main`. `.github/workflows/release.yml` builds every row
 again and publishes the archives with `SHA256SUMS`. The prefix keeps these tags apart from upstream's.
+The Apple files join the release later, with `SHA256SUMS-apple`, because GitHub can take hours to find
+a macOS runner. When it gives up, retry with `gh run rerun <run-id> --failed`; that publishes nothing
+twice. GitHub allows 50 reruns within 30 days. After that the release stays without its Apple files,
+and they need a new tag. If a rerun stops at a file whose upload broke off, delete that file with
+`gh release delete-asset <tag> <file>` and rerun.
 
 **Merging upstream.** Upstream commits its libraries, so never merge it directly, and never use
 GitHub's "Sync fork" button. `scripts/sync_upstream.sh` fetches it without them:

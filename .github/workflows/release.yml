@@ -1,6 +1,9 @@
 # A `fork-vX.Y.Z` tag on main builds every row again and publishes it. The prefix keeps these tags
 # apart from any upstream adds.
 #
+# The Linux and Android files are published first. The Apple files join the same release when their
+# build finishes, which can take hours. Files are only ever added.
+#
 # First-party actions only, pinned by commit, for the reason bindings.yml gives.
 name: Release
 
@@ -48,11 +51,17 @@ jobs:
       contents: read
     uses: ./.github/workflows/bindings.yml
 
+  build-apple:
+    needs: check-tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apple.yml
+
   publish:
     name: Publish
     needs: build
     runs-on: ubuntu-latest
-    # The only job that can write, and it runs nothing from the repository or its dependencies.
+    # Only the publish jobs can write, and they run nothing from the repository or its dependencies.
     permissions:
       contents: write
       id-token: write
@@ -61,13 +70,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
+          # The Apple artifacts may already be there.
+          pattern: '{android,desktop-linux-x86-64}'
           merge-multiple: true
 
       - name: Checksums
         working-directory: dist
         run: |
-          for want in android-jniLibs.zip android-native-debug-symbols.zip ios.zip \
-              desktop-linux-x86-64.tar.gz desktop-darwin-aarch64.tar.gz; do
+          for want in android-jniLibs.zip android-native-debug-symbols.zip desktop-linux-x86-64.tar.gz; do
             test -s "$want" || { echo "::error::$want was not built"; exit 1; }
           done
           sha256sum -- * | tee "$RUNNER_TEMP/SHA256SUMS"
@@ -89,6 +99,8 @@ jobs:
             cat dist/SHA256SUMS
             echo '```'
             echo
+            echo "\`ios.zip\` and \`desktop-darwin-aarch64.tar.gz\` are added when their build finishes, with \`SHA256SUMS-apple\`."
+            echo
             echo "Check where a file came from: \`gh attestation verify <file> -R $GITHUB_REPOSITORY\`."
           } > "$RUNNER_TEMP/notes.md"
           # The tag may have moved since the build started.
@@ -96,3 +108,41 @@ jobs:
           [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::$TAG now points at $tagged"; exit 1; }
           gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --verify-tag \
             --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+  publish-apple:
+    name: Publish the Apple files
+    needs: [publish, build-apple]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: '{ios,desktop-darwin-aarch64}'
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          for want in ios.zip desktop-darwin-aarch64.tar.gz; do
+            test -s "$want" || { echo "::error::$want was not built"; exit 1; }
+          done
+          sha256sum -- * | tee "$RUNNER_TEMP/SHA256SUMS-apple"
+          mv "$RUNNER_TEMP/SHA256SUMS-apple" .
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      # Without `--clobber`, so a file that is already published makes this fail.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::$TAG now points at $tagged"; exit 1; }
+          gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY"

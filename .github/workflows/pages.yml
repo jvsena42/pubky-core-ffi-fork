@@ -1,0 +1,161 @@
+# Serves the Maven artifacts of every `fork-vX.Y.Z` release from GitHub Pages, at `/maven/`.
+#
+# Nothing is built here: each version is the `maven.zip` and `maven-apple.zip` its release published,
+# and the whole site is assembled again on every run. `release.yml` starts a run after it publishes;
+# the `github-pages` environment only accepts main.
+#
+# First-party actions only, pinned by commit, for the reason bindings.yml gives.
+name: Pages
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # Nothing is checked out: this runs no file of the repository.
+      - name: Assemble the repository from release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          GROUP: io/github/jvsena42
+        run: |
+          set -u
+          shopt -s nullglob
+          site=$PWD/site; repo=$site/maven
+          mkdir -p "$repo/$GROUP" zips unpacked versions
+          # The artifacts each zip may hold. It must hold all of them, for its own version only.
+          declare -A holds=([maven.zip]='kotlin android linux-x86-64' [maven-apple.zip]='darwin-aarch64')
+
+          # Any failure below fails the deploy, so a published version never silently disappears.
+          gh release list -R "$REPO" --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName' > tags.txt
+          while read -r tag <&3; do
+            if [[ ! "$tag" =~ ^fork-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::notice::skipping $tag: not fork-vX.Y.Z"; continue
+            fi
+            version=${tag#fork-v}; v=${version//./\\.}
+            assets=$(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name')
+            for asset in maven.zip maven-apple.zip; do
+              if ! grep -qxF "$asset" <<< "$assets"; then
+                echo "::notice::$tag has no $asset"; continue
+              fi
+              gh release download "$tag" -R "$REPO" -p "$asset" -D "zips/$tag"
+              zip=zips/$tag/$asset
+
+              # Attested by the publish jobs of release.yml, which is therefore the signer, although
+              # bindings.yml and apple.yml made the zip. Run for this tag, on a GitHub-hosted runner...
+              commits=$(gh attestation verify "$zip" -R "$REPO" \
+                --signer-workflow "$REPO/.github/workflows/release.yml" \
+                --source-ref "refs/tags/$tag" \
+                --deny-self-hosted-runners \
+                --format json --jq '[.[].verificationResult.signature.certificate.sourceRepositoryDigest] | unique | .[]')
+              # ...from a commit of main. A tag can be pushed on any commit, with any release.yml.
+              [[ -n "$commits" ]] || { echo "::error::no attestation for $asset of $tag"; exit 1; }
+              for commit in $commits; do
+                [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$asset of $tag: bad source commit $commit"; exit 1; }
+                state=$(gh api "repos/$REPO/compare/$commit...main" --jq .status)
+                [[ "$state" == ahead || "$state" == identical ]] \
+                  || { echo "::error::$asset of $tag was built from $commit, which is not on main"; exit 1; }
+              done
+
+              # Files of the allowed artifacts and nothing else, so no `..`, no other version and no
+              # directory entry. The listing is captured first: under pipefail, a grep that stops
+              # reading early would turn a refusal into a pass.
+              names=${holds[$asset]// /|}
+              entries=$(unzip -Z1 "$zip")
+              if grep -vE "^$GROUP/(pubky-core-ffi-($names))/$v/\1-${v}[A-Za-z0-9.-]*$" <<< "$entries"; then
+                echo "::error::$asset of $tag has the entries above"; exit 1
+              fi
+              if [[ "$entries" == *..* || -n "$(sort <<< "$entries" | uniq -d)" ]]; then
+                echo "::error::$asset of $tag has '..' or the same entry twice"; exit 1
+              fi
+              # Regular files only: the Pages upload follows links.
+              count=$(wc -l <<< "$entries")
+              types=$(zipinfo "$zip")
+              [[ "$(grep -c '^-' <<< "$types")" == "$count" ]] \
+                || { echo "::error::$asset of $tag has an entry that is not a file"; exit 1; }
+
+              # Unpacked apart, checked again as files, and only the allowed directories move on.
+              unpacked=unpacked/$tag/$asset
+              mkdir -p "$unpacked"
+              unzip -q "$zip" -d "$unpacked"
+              [[ -z "$(find "$unpacked" ! -type f ! -type d)" && "$(find "$unpacked" -type f | wc -l)" == "$count" ]] \
+                || { echo "::error::$asset of $tag did not unpack to the files it lists"; exit 1; }
+              for name in ${holds[$asset]}; do
+                artifact=pubky-core-ffi-$name
+                from=$unpacked/$GROUP/$artifact/$version; to=$repo/$GROUP/$artifact/$version
+                [[ -d "$from" ]] || { echo "::error::$asset of $tag has no $artifact"; exit 1; }
+                [[ ! -e "$to" ]] || { echo "::error::$artifact $version is published twice"; exit 1; }
+                mkdir -p "$repo/$GROUP/$artifact"
+                mv "$from" "$to"
+                echo "$version" >> "versions/$artifact"
+              done
+            done
+          done 3< tags.txt
+
+          url=https://${REPO%%/*}.github.io/${REPO#*/}/maven/
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>pubky-core-ffi Maven repository</title>'
+            echo '<h1>pubky-core-ffi</h1>'
+            echo "<p>Maven repository: <code>$url</code>, group <code>${GROUP//\//.}</code>.</p>"
+            echo "<p>Each version holds the files of its <a href=\"https://github.com/$REPO/releases\">release</a>, which lists their hashes.</p>"
+          } > "$site/index.html"
+          for list in versions/*; do
+            artifact=${list##*/}; root=$repo/$GROUP/$artifact
+            sort -V -o "$list" "$list"
+            latest=$(tail -1 "$list")
+            # Lets tools list versions. Gradle does not read it for a fixed version.
+            {
+              echo '<?xml version="1.0" encoding="UTF-8"?>'
+              echo '<metadata>'
+              echo "  <groupId>${GROUP//\//.}</groupId>"
+              echo "  <artifactId>$artifact</artifactId>"
+              echo '  <versioning>'
+              echo "    <latest>$latest</latest>"
+              echo "    <release>$latest</release>"
+              echo '    <versions>'
+              sed 's|.*|      <version>&</version>|' "$list"
+              echo '    </versions>'
+              echo "    <lastUpdated>$(date -u +%Y%m%d%H%M%S)</lastUpdated>"
+              echo '  </versioning>'
+              echo '</metadata>'
+            } > "$root/maven-metadata.xml"
+            for algo in md5 sha1 sha256 sha512; do
+              "${algo}sum" < "$root/maven-metadata.xml" | cut -d' ' -f1 > "$root/maven-metadata.xml.$algo"
+            done
+            {
+              echo "<h2><code>$artifact</code></h2><ul>"
+              sort -rV "$list" | sed "s|.*|<li><a href=\"maven/$GROUP/$artifact/&/$artifact-&.pom\">&</a></li>|"
+              echo '</ul>'
+            } >> "$site/index.html"
+          done
+          (cd "$site" && find . -type f | sort)
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

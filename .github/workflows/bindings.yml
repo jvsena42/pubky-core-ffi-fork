@@ -2,7 +2,8 @@
 # The Apple ones are in `apple.yml`.
 #
 # The libraries are not in git: a clone used to be 1.3 GB of old builds. A consumer takes them from
-# a release (`release.yml` runs this same workflow), or from the artifacts of a run here.
+# a release (`release.yml` runs this same workflow), or from the artifacts of a run here. The `maven`
+# job wraps the same files as Maven artifacts, which `pages.yml` serves.
 #
 # **First-party actions only, pinned by commit.** What this produces ends up inside an app, so every
 # action in the chain is supply-chain surface for it.
@@ -14,6 +15,11 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version:
+        description: Version of the Maven artifacts
+        type: string
+        default: 0.0.0-ci
 
 permissions:
   contents: read
@@ -122,4 +128,106 @@ jobs:
         with:
           name: android
           path: android-*.zip
+          if-no-files-found: error
+
+  # Gradle and its plugins run here, on libraries that are already built. Nothing is cached, so no
+  # other run can feed this one, and what it makes is checked again where it is published.
+  maven:
+    name: maven
+    needs: [linux, android]
+    runs-on: ubuntu-latest
+    env:
+      # Empty unless a release calls this workflow.
+      VERSION: ${{ inputs.version || '0.0.0-ci' }}
+      GROUP: io/github/jvsena42
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: released
+          pattern: '{android,desktop-linux-x86-64}'
+          merge-multiple: true
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Take the libraries from the archives a release publishes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-ci)?$ ]] || { echo "::error::$VERSION is not a version"; exit 1; }
+          unzip -q released/android-jniLibs.zip -d released/android
+          tar -C released -xzf released/desktop-linux-x86-64.tar.gz
+          # The binding compiled below is the one that archive carries.
+          cmp released/android/pubkycore.kt bindings/android/pubkycore.kt
+          mkdir -p maven/libs/linux-x86-64
+          cp -r released/android/jniLibs maven/libs/jniLibs
+          cp released/linux-x86-64/libpubkycore.so maven/libs/linux-x86-64/
+
+      # By hand: Gradle's own action for this is not first-party.
+      - name: The Gradle wrapper is the one Gradle published
+        working-directory: maven/gradle/wrapper
+        run: |
+          url=$(sed -n 's/^distributionUrl=//p' gradle-wrapper.properties)
+          [[ "$url" =~ ^https\\://services\.gradle\.org/distributions/gradle-([0-9]+(\.[0-9]+)+)-bin\.zip$ ]] \
+            || { echo "::error::unexpected distributionUrl $url"; exit 1; }
+          grep -qE '^distributionSha256Sum=[0-9a-f]{64}$' gradle-wrapper.properties
+          want=$(curl -fsSL --proto '=https' --proto-redir '=https' \
+            "https://services.gradle.org/distributions/gradle-${BASH_REMATCH[1]}-wrapper.jar.sha256")
+          echo "$want  gradle-wrapper.jar" | sha256sum -c -
+
+      - name: Package
+        working-directory: maven
+        run: |
+          ./gradlew --no-daemon -PffiVersion="$VERSION" \
+            :kotlin:publishReleasePublicationToDistRepository \
+            :android:publishReleasePublicationToDistRepository \
+            :linux-x86-64:publishReleasePublicationToDistRepository
+          # Pages writes the version lists.
+          find build/maven-repo -name 'maven-metadata.xml*' -delete
+          # No directory entries: `pages.yml` accepts files of these three artifacts and nothing else.
+          (cd build/maven-repo && zip -q -X -D -r "$GITHUB_WORKSPACE/maven.zip" .)
+
+      # Read back from the zip, which is what gets published.
+      - name: The artifacts hold those same library files and no other
+        run: |
+          v=${VERSION//./\\.}
+          entries=$(unzip -Z1 maven.zip)
+          if grep -vE "^$GROUP/(pubky-core-ffi-(kotlin|android|linux-x86-64))/$v/\1-${v}[A-Za-z0-9.-]*$" <<< "$entries"; then
+            echo "::error::maven.zip has the entries above, which pages.yml would refuse"; exit 1
+          fi
+          unzip -q maven.zip -d repo
+          aar=repo/$GROUP/pubky-core-ffi-android/$VERSION/pubky-core-ffi-android-$VERSION.aar
+          jar=repo/$GROUP/pubky-core-ffi-linux-x86-64/$VERSION/pubky-core-ffi-linux-x86-64-$VERSION.jar
+          abis=(arm64-v8a armeabi-v7a x86 x86_64)
+          libraries() { unzip -Z1 "$1" | { grep -E '\.(so|dylib|dll|jnilib)$' || true; } | LC_ALL=C sort; }
+          sum() { local hash; hash=$(sha256sum | cut -d' ' -f1); echo "$hash  $1"; }
+
+          test "$(libraries "$aar")" = "$(printf 'jni/%s/libpubkycore.so\n' "${abis[@]}")"
+          test "$(libraries "$jar")" = linux-x86-64/libpubkycore.so
+          while read -r other; do
+            test -z "$(libraries "$other")" || { echo "::error::$other holds a library"; exit 1; }
+          done < <(find repo -name '*.jar' ! -path "$jar")
+
+          for abi in "${abis[@]}"; do
+            unzip -p "$aar" "jni/$abi/libpubkycore.so" | cmp - "released/android/jniLibs/$abi/libpubkycore.so"
+            sum "jni/$abi/libpubkycore.so" < "released/android/jniLibs/$abi/libpubkycore.so"
+          done > SHA256SUMS-libraries
+          unzip -p "$jar" linux-x86-64/libpubkycore.so | cmp - released/linux-x86-64/libpubkycore.so
+          sum linux-x86-64/libpubkycore.so < released/linux-x86-64/libpubkycore.so >> SHA256SUMS-libraries
+          cat SHA256SUMS-libraries
+
+      - name: A project with none of this committed resolves a version and calls the library
+        working-directory: maven
+        run: ./gradlew --no-daemon -p consumer run -PffiVersion="$VERSION" -PffiRepository="$GITHUB_WORKSPACE/repo"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven
+          path: |
+            maven.zip
+            SHA256SUMS-libraries
           if-no-files-found: error

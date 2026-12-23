@@ -267,13 +267,96 @@ just produced, and the workflow also fails when the committed Kotlin or Swift is
 generates. When a library comes from a release, take the binding from the same
 release (the Kotlin one is in `android-jniLibs.zip`).
 
+### Maven artifacts
+
+Each `fork-v*` release from 0.20.2 on is also a set of Maven artifacts, so an app can depend on a
+version instead of copying files. They hold the same library files as the release.
+
+| Artifact (`io.github.jvsena42:`) | Contents |
+| --- | --- |
+| `pubky-core-ffi-kotlin` | The Kotlin binding, for Android and the desktop |
+| `pubky-core-ffi-android` | AAR: the four Android libraries and the R8 rules |
+| `pubky-core-ffi-linux-x86-64` | JAR: the Linux library, where JNA looks for it |
+| `pubky-core-ffi-darwin-aarch64` | JAR: the macOS library. Published with the Apple files, which can be hours later |
+
+Each library artifact depends on the binding of its own version. In `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        // Only this group comes from here, and nothing else can serve it.
+        exclusiveContent {
+            forRepository { maven("https://jvsena42.github.io/pubky-core-ffi-fork/maven/") }
+            filter { includeGroup("io.github.jvsena42") }
+        }
+        google()
+        mavenCentral()
+    }
+}
+```
+
+and in the module:
+
+```kotlin
+// Android
+implementation("io.github.jvsena42:pubky-core-ffi-android:0.20.2")
+implementation("net.java.dev.jna:jna:5.19.1@aar")
+
+// Desktop JVM
+implementation("io.github.jvsena42:pubky-core-ffi-linux-x86-64:0.20.2")
+implementation("net.java.dev.jna:jna:5.19.1")
+```
+
+JNA is not a dependency of these artifacts, because Android needs its AAR and a desktop JVM its JAR.
+An Android app also needs `rustls-platform-verifier` and one call to set it up: see `src/rustls_init.rs`.
+
+**Pin the hashes.** A published version never changes, so an app can pin the files in
+`gradle/verification-metadata.xml`. Take the hashes from the `maven.zip` and `maven-apple.zip` of the
+release, not from what Gradle downloaded, after checking where they came from:
+
+```shell
+gh attestation verify maven.zip -R jvsena42/pubky-core-ffi-fork \
+  --signer-workflow jvsena42/pubky-core-ffi-fork/.github/workflows/release.yml \
+  --source-ref refs/tags/fork-v0.20.2 --deny-self-hosted-runners
+```
+
+`SHA256SUMS-libraries` lists the hash of each library inside the AAR and the Linux JAR. To keep the
+Android ones unchanged in an APK, set `packaging { jniLibs.keepDebugSymbols += "**/libpubkycore.so" }`.
+
+**iOS** cannot use Maven. Point a `binaryTarget` at the release's `ios.zip`; its checksum is the hash
+in `SHA256SUMS-apple`. The target must be called `PubkyCore`, and `pubkycore.swift` from the same
+release goes in the app or in the package:
+
+```swift
+.binaryTarget(
+    name: "PubkyCore",
+    url: "https://github.com/jvsena42/pubky-core-ffi-fork/releases/download/fork-v0.20.2/ios.zip",
+    checksum: "<from SHA256SUMS-apple>"
+)
+```
+
+`maven/` does the packaging and `maven/consumer` is a project that uses the result. To try a local
+build in an app, copy the libraries to `maven/libs` (the layout is in `maven/build.gradle.kts`) and
+publish the artifacts you have libraries for:
+
+```shell
+cd maven
+./gradlew :kotlin:publishToMavenLocal :android:publishToMavenLocal -PffiVersion=0.0.0-local
+```
+
+After changing a plugin or a dependency there, update its pinned hashes by running the same tasks
+with `--write-verification-metadata sha256`.
+
+### Debug symbols and releases
+
 **Android debug symbols.** `build_android.sh` strips the libraries it ships and keeps the debug half
 in `bindings/android/symbols/`. A release carries it as `android-native-debug-symbols.zip`, which
 Play Console accepts as it is. Symbols only fit the build they came from:
 `scripts/check_android_symbols.sh <jniLibs> <symbols>` compares the build IDs.
 
 **Releasing.** Push a `fork-vX.Y.Z` tag on `main`. `.github/workflows/release.yml` builds every row
-again and publishes the archives with `SHA256SUMS`. The prefix keeps these tags apart from upstream's.
+again, publishes the archives with `SHA256SUMS`, and starts `pages.yml`, which rebuilds the Maven
+repository from every release. The prefix keeps these tags apart from upstream's.
 The Apple files join the release later, with `SHA256SUMS-apple`, because GitHub can take hours to find
 a macOS runner. When it gives up, retry with `gh run rerun <run-id> --failed`; that publishes nothing
 twice. GitHub allows 50 reruns within 30 days. After that the release stays without its Apple files,
@@ -446,6 +529,8 @@ class ViewController: UIViewController {
 ## Android Integration
 
 ### Installation
+The [Maven artifacts](#maven-artifacts) replace the first two steps.
+
 1. Add the JNI libraries to your project:
 
    - Copy the contents of `jniLibs` from `android-jniLibs.zip` in a release, or from

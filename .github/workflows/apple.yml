@@ -13,6 +13,11 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version:
+        description: Version of the Maven artifact
+        type: string
+        default: 0.0.0-ci
 
 permissions:
   contents: read
@@ -86,4 +91,71 @@ jobs:
         with:
           name: ios
           path: ios.zip
+          if-no-files-found: error
+
+  # The macOS library as its own Maven artifact, so the ones `bindings.yml` makes never wait for a
+  # Mac. Packaging needs no Mac either. See the `maven` job there.
+  maven:
+    name: maven
+    needs: apple
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || '0.0.0-ci' }}
+      GROUP: io/github/jvsena42
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-darwin-aarch64
+          path: released
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Take the library from the archive a release publishes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-ci)?$ ]] || { echo "::error::$VERSION is not a version"; exit 1; }
+          tar -C released -xzf released/desktop-darwin-aarch64.tar.gz
+          mkdir -p maven/libs/darwin-aarch64
+          cp released/darwin-aarch64/libpubkycore.dylib maven/libs/darwin-aarch64/
+
+      - name: The Gradle wrapper is the one Gradle published
+        working-directory: maven/gradle/wrapper
+        run: |
+          url=$(sed -n 's/^distributionUrl=//p' gradle-wrapper.properties)
+          [[ "$url" =~ ^https\\://services\.gradle\.org/distributions/gradle-([0-9]+(\.[0-9]+)+)-bin\.zip$ ]] \
+            || { echo "::error::unexpected distributionUrl $url"; exit 1; }
+          grep -qE '^distributionSha256Sum=[0-9a-f]{64}$' gradle-wrapper.properties
+          want=$(curl -fsSL --proto '=https' --proto-redir '=https' \
+            "https://services.gradle.org/distributions/gradle-${BASH_REMATCH[1]}-wrapper.jar.sha256")
+          echo "$want  gradle-wrapper.jar" | sha256sum -c -
+
+      - name: Package
+        working-directory: maven
+        run: |
+          ./gradlew --no-daemon -PffiVersion="$VERSION" :darwin-aarch64:publishReleasePublicationToDistRepository
+          find build/maven-repo -name 'maven-metadata.xml*' -delete
+          (cd build/maven-repo && zip -q -X -D -r "$GITHUB_WORKSPACE/maven-apple.zip" .)
+
+      - name: The artifact holds that same library file and no other
+        run: |
+          v=${VERSION//./\\.}
+          entries=$(unzip -Z1 maven-apple.zip)
+          if grep -vE "^$GROUP/(pubky-core-ffi-darwin-aarch64)/$v/\1-${v}[A-Za-z0-9.-]*$" <<< "$entries"; then
+            echo "::error::maven-apple.zip has the entries above, which pages.yml would refuse"; exit 1
+          fi
+          unzip -q maven-apple.zip -d repo
+          jar=repo/$GROUP/pubky-core-ffi-darwin-aarch64/$VERSION/pubky-core-ffi-darwin-aarch64-$VERSION.jar
+          test "$(unzip -Z1 "$jar" | { grep -E '\.(so|dylib|dll|jnilib)$' || true; })" = darwin-aarch64/libpubkycore.dylib
+          unzip -p "$jar" darwin-aarch64/libpubkycore.dylib | cmp - released/darwin-aarch64/libpubkycore.dylib
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven-apple
+          path: maven-apple.zip
           if-no-files-found: error
